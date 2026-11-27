@@ -1,0 +1,60 @@
+{
+  "steps": [
+    {
+      "do": "sheet",
+      "name": "Budget",
+      "text": "# Budget\nrent = $1450\nInternet: $60\nPower: $85\nsum\n"
+    },
+    { "do": "line", "n": 5 },
+    { "do": "copy", "what": "result", "file": "copied-result.txt" },
+    { "do": "copy", "what": "line", "file": "copied-line.txt" },
+    { "do": "copy", "what": "sheet", "file": "copied-sheet.txt" },
+    { "do": "export", "format": "txt" },
+    { "do": "export", "format": "md" },
+    { "do": "export", "format": "csv" },
+    { "do": "export", "format": "pdf" },
+    { "do": "doc", "op": "new", "name": "Groceries" },
+    { "do": "type", "text": "milk: 2 * $1.89\neggs: $4.20\nsum" },
+    { "do": "doc", "op": "duplicate" },
+    { "do": "doc", "op": "rename", "name": "Groceries copy", "to": "Old list" },
+    { "do": "doc", "op": "pin", "name": "Groceries" },
+    { "do": "docs", "file": "docs-before-delete.json" },
+    { "do": "search", "query": "milk", "file": "search.json" },
+    { "do": "doc", "op": "delete", "name": "Old list" },
+    { "do": "docs", "file": "docs.json" },
+    { "do": "doc", "op": "new", "name": "Keypad" },
+    { "do": "keys", "layout": "basic", "keys": ["7", "×", "6", "↵"] },
+    { "do": "keys", "layout": "basic", "keys": ["√", "8", "1", ")", "+", "2", "xʸ", "3", "↵"] },
+    {
+      "do": "keys",
+      "layout": "basic",
+      "keys": ["(", "1", "2", ".", "5", "−", "2", ")", "÷", "3", "%", "↵"]
+    },
+    {
+      "do": "keys",
+      "layout": "scientific",
+      "keys": ["sin", "3", "0", "°", ")", "+", "ln", "e", ")", "↵"]
+    },
+    { "do": "keys", "layout": "scientific", "keys": ["5", "x!", "÷", "2", "x²", "↵"] },
+    {
+      "do": "keys",
+      "layout": "scientific",
+      "keys": ["abs", "3", "−", "1", "0", ")", "mod", "4", "↵"]
+    },
+    {
+      "do": "keys",
+      "layout": "programmer",
+      "keys": ["0x", "F", "F", "AND", "0b", "1", "0", "1", "0", "↵"]
+    },
+    { "do": "keys", "layout": "programmer", "keys": ["2", "5", "5", "hex", "↵"] },
+    { "do": "keys", "layout": "programmer", "keys": ["1", "<<", "4", "OR", "3", "↵"] },
+    {
+      "do": "keys",
+      "layout": "programmer",
+      "keys": ["0b", "1", "1", "1", "1", "XOR", "0b", "1", "0", "1", "bin", "↵"]
+    },
+    { "do": "results", "file": "keypad.json" },
+    { "do": "snapshot", "file": "keypad.png" },
+    { "do": "exit" }
+  ]
+}

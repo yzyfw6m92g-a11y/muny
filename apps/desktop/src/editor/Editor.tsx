@@ -256,6 +256,30 @@ export const editor = {
     });
     view.focus();
   },
+  /**
+   * If the character after the cursor is `ch`, step over it instead of typing another. Lets the
+   * keypad's `)` close the bracket that `sin(` or `√` opened.
+   */
+  typeOver(ch: string): boolean {
+    if (!view) return false;
+    const { from, to } = view.state.selection.main;
+    if (from !== to || view.state.sliceDoc(from, from + ch.length) !== ch) return false;
+    view.dispatch({ selection: { anchor: from + ch.length }, scrollIntoView: true });
+    view.focus();
+    return true;
+  },
+  /** Start a new line below the current one, wherever in the line the cursor is. */
+  newLine() {
+    if (!view) return;
+    const line = view.state.doc.lineAt(view.state.selection.main.head);
+    view.dispatch({
+      changes: { from: line.to, insert: "\n" },
+      selection: { anchor: line.to + 1 },
+      userEvent: "input",
+      scrollIntoView: true,
+    });
+    view.focus();
+  },
   backspace() {
     if (!view) return;
     const { from, to } = view.state.selection.main;

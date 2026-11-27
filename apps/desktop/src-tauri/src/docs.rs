@@ -229,9 +229,15 @@ pub fn docs_delete(app: AppHandle, name: String) -> CmdResult<()> {
     let dir = folder(&app);
     let path = path_of(&dir, &name)?;
     if path.exists() {
-        trash::delete(&path)
-            .or_else(|_| fs::remove_file(&path))
-            .map_err(|e| format!("Can't delete “{name}”: {e}"))?;
+        // A self-test's sheets are its own; they do not belong in the user's trash.
+        let removed = if crate::selftest::dir().is_some() {
+            fs::remove_file(&path).map_err(|e| e.to_string())
+        } else {
+            trash::delete(&path)
+                .map_err(|e| e.to_string())
+                .or_else(|_| fs::remove_file(&path).map_err(|e| e.to_string()))
+        };
+        removed.map_err(|e| format!("Can't delete “{name}”: {e}"))?;
     }
     let mut meta = read_meta(&dir);
     if meta.pinned.contains(&name) {

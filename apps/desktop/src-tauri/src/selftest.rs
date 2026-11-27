@@ -193,6 +193,21 @@ pub async fn selftest_quick(app: AppHandle, text: String, file: String) -> Resul
     }))
 }
 
+/// Run something that copies to the clipboard and report what it copied. Whatever text was on
+/// the clipboard before is put back.
+#[tauri::command]
+pub async fn selftest_clipboard(app: AppHandle, restore: Option<String>) -> Result<Value, String> {
+    use tauri_plugin_clipboard_manager::ClipboardExt as _;
+    dir().ok_or("Not in self-test mode")?;
+    match restore {
+        Some(text) => {
+            let _ = app.clipboard().write_text(text);
+            Ok(Value::Null)
+        }
+        None => Ok(json!(app.clipboard().read_text().ok())),
+    }
+}
+
 #[tauri::command]
 pub fn selftest_exit(app: AppHandle, code: i32) {
     if dir().is_some() {

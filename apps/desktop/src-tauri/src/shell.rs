@@ -109,6 +109,28 @@ pub async fn save_file(
     text: Option<String>,
     bytes: Option<Vec<u8>>,
 ) -> CmdResult<bool> {
+    let data = match (text, bytes) {
+        (Some(text), _) => text.into_bytes(),
+        (None, Some(bytes)) => bytes,
+        (None, None) => return Err("Nothing to save".into()),
+    };
+    // A self-test has nobody to answer a dialog: exports go to its output folder.
+    if let Some(test) = crate::selftest::dir() {
+        let name: String = suggested_name
+            .chars()
+            .map(|c| {
+                if c.is_alphanumeric() || matches!(c, '.' | '-' | '_' | ' ') {
+                    c
+                } else {
+                    '_'
+                }
+            })
+            .collect();
+        let dir = test.join("out").join("exports");
+        fs::create_dir_all(&dir).map_err(err)?;
+        fs::write(dir.join(name), data).map_err(err)?;
+        return Ok(true);
+    }
     let mut dialog = app.dialog().file().set_file_name(suggested_name);
     if let Ok(documents) = app.path().document_dir() {
         dialog = dialog.set_directory(documents);
@@ -121,11 +143,6 @@ pub async fn save_file(
         return Ok(false);
     };
     let path = target.into_path().map_err(err)?;
-    let data = match (text, bytes) {
-        (Some(text), _) => text.into_bytes(),
-        (None, Some(bytes)) => bytes,
-        (None, None) => return Err("Nothing to save".into()),
-    };
     fs::write(&path, data).map_err(|e| format!("Can't save {}: {e}", path.display()))?;
     Ok(true)
 }

@@ -1,10 +1,23 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { EngineSettings } from "@numy/engine";
+import { actions } from "./actions";
 import { backend } from "./backend";
+import type { ExportFormat } from "./lib/export";
 import { editor } from "./editor/Editor";
 import { platform } from "./platform";
 import { assistReport, hasKey } from "./state/assist";
-import { openDoc, refreshDocs } from "./state/docs";
+import {
+  createDoc,
+  currentDoc,
+  deleteDoc,
+  docs,
+  duplicateDoc,
+  flushSaves,
+  openDoc,
+  refreshDocs,
+  renameDoc,
+  togglePin,
+} from "./state/docs";
 import { priceStatus, refreshQuotes } from "./state/prices";
 import { settings, update, updateEngine, type AppSettings } from "./state/settings";
 import { panel, settingsTab, type Panel } from "./state/ui";
@@ -26,6 +39,18 @@ type Step =
   | { do: "click"; selector: string }
   | { do: "type"; text: string }
   | { do: "line"; n: number }
+  /** Sheets: what the sidebar's menu does. */
+  | { do: "doc"; op: "new" | "rename" | "duplicate" | "pin" | "delete"; name?: string; to?: string }
+  /** Search every sheet and write down the hits. */
+  | { do: "search"; query: string; file: string }
+  /** Write down the list of sheets as the sidebar has it. */
+  | { do: "docs"; file: string }
+  /** Export the open sheet (the file lands in out/exports). */
+  | { do: "export"; format: ExportFormat }
+  /** Copy a result, a line with its result, or the whole sheet, and write down what was copied. */
+  | { do: "copy"; what: "result" | "line" | "sheet"; file: string }
+  /** Click keys on the keypad by the text on them. */
+  | { do: "keys"; layout: "basic" | "scientific" | "programmer"; keys: string[] }
   /** Press a key in the sheet, as the keyboard would. */
   | { do: "key"; key: string }
   /** Wait until AI assist has nothing in flight (and typing has been idle long enough). */
@@ -176,6 +201,59 @@ async function run(steps: Step[]) {
       case "line":
         editor.goToLine(step.n);
         break;
+      case "doc": {
+        const name = step.name ?? currentDoc.value ?? "";
+        if (step.op === "new") await createDoc(step.name);
+        else if (step.op === "rename") await renameDoc(name, step.to ?? name);
+        else if (step.op === "duplicate") await duplicateDoc(name);
+        else if (step.op === "pin") await togglePin(name);
+        else await deleteDoc(name);
+        break;
+      }
+      case "search":
+        await flushSaves();
+        await invoke("selftest_write", {
+          name: step.file,
+          text: JSON.stringify(await backend.searchDocs(step.query), null, 2),
+        });
+        break;
+      case "docs":
+        await flushSaves();
+        await invoke("selftest_write", {
+          name: step.file,
+          text: JSON.stringify(
+            { open: currentDoc.value, sidebar: docs.value, onDisk: await backend.listDocs() },
+            null,
+            2,
+          ),
+        });
+        break;
+      case "export":
+        await actions.exportSheet(step.format);
+        break;
+      case "copy": {
+        const before = await invoke<string | null>("selftest_clipboard", {});
+        if (step.what === "result") actions.copyResult();
+        else if (step.what === "line") await actions.copyLineWithResult();
+        else await actions.copySheet();
+        await sleep(250);
+        const copied = await invoke<string | null>("selftest_clipboard", {});
+        if (before !== null) await invoke("selftest_clipboard", { restore: before });
+        await invoke("selftest_write", { name: step.file, text: copied ?? "" });
+        break;
+      }
+      case "keys": {
+        update({ keypadOpen: true, keypadLayout: step.layout });
+        await frames(3);
+        for (const label of step.keys) {
+          const key = [...document.querySelectorAll<HTMLButtonElement>(".keys .key")].find(
+            (button) => button.textContent === label,
+          );
+          if (!key) throw new Error(`No “${label}” key on the ${step.layout} keypad`);
+          key.click();
+        }
+        break;
+      }
       case "key": {
         const target = editor.view()?.contentDOM;
         const code = { Tab: 9, Enter: 13, Escape: 27 }[step.key] ?? 0;

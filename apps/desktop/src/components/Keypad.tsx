@@ -180,7 +180,8 @@ const NAMES: { id: KeypadLayout; label: string }[] = [
 function press(key: Key) {
   if (key.act === "backspace") editor.backspace();
   else if (key.act === "clear") editor.clearLine();
-  else if (key.act === "enter") editor.insert("\n");
+  else if (key.act === "enter") editor.newLine();
+  else if (key === CLOSE && editor.typeOver(")")) return;
   else editor.insert(key.text ?? key.label, key.back ?? 0);
 }
 

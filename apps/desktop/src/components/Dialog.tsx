@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useLayoutEffect, useRef } from "preact/hooks";
 import { IconButton } from "./Icon";
 
 interface DialogProps {
@@ -19,7 +19,9 @@ const FOCUSABLE =
 export function Dialog({ title, onClose, children, footer, small, flush }: DialogProps) {
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // Before the next paint, not after it: the dialog must have the focus and be listening for
+  // Escape by the time it can be seen, or a quick key press goes to whatever was behind it.
+  useLayoutEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     const panel = ref.current!;
     (panel.querySelector<HTMLElement>("[data-autofocus]") ?? panel).focus();

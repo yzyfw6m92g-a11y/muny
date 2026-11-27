@@ -115,3 +115,228 @@ test.describe("AI assist", () => {
     await expect(page.locator("[data-ghost-line]")).toHaveCount(0);
   });
 });
+
+const docNames = (page: Page) => page.locator(".doc-name").allTextContents();
+const copied = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __copied?: string }).__copied ?? null);
+const saved = (page: Page) =>
+  page.evaluate(
+    () => (window as unknown as { __saved?: { name: string; size: number } }).__saved ?? null,
+  );
+/** Open the "…" menu of a sheet in the sidebar and choose an item. */
+async function sheetMenu(page: Page, sheet: string, item: string) {
+  await page.locator(".doc", { hasText: sheet }).hover();
+  await page.getByRole("button", { name: `Actions for ${sheet}`, exact: true }).click();
+  await page.getByRole("menuitem", { name: item, exact: true }).click();
+}
+
+test.describe("sheets", () => {
+  test("create, rename, duplicate, pin and delete from the sidebar", async ({ page }) => {
+    await open(page);
+    const before = await docNames(page);
+    await newSheet(page, "apples: 3 * $0.50");
+    expect(await docNames(page)).toEqual([...before.slice(0, 1), "Untitled", ...before.slice(1)]);
+
+    await sheetMenu(page, "Untitled", "Rename");
+    const name = page.getByLabel("Sheet name");
+    await name.fill("Groceries");
+    await name.press("Enter");
+    await expect(page.locator(".doc-name", { hasText: "Groceries" })).toHaveCount(1);
+    await expect(page.locator(".titlebar-title")).toHaveText("Groceries");
+
+    // A name that is taken is refused, with the reason.
+    await sheetMenu(page, "Groceries", "Rename");
+    await page.getByLabel("Sheet name").fill("Scratch");
+    await page.getByLabel("Sheet name").press("Enter");
+    await expect(page.getByRole("alert")).toContainText(/already/i);
+    await page.getByLabel("Sheet name").press("Escape");
+
+    await sheetMenu(page, "Groceries", "Duplicate");
+    await expect(page.locator(".doc-name", { hasText: "Groceries copy" })).toHaveCount(1);
+    expect(await results(page)).toEqual(["$1.50"]);
+
+    await sheetMenu(page, "Groceries copy", "Pin to top");
+    expect((await docNames(page)).slice(0, 2).sort()).toEqual(["Groceries copy", "Welcome"]);
+
+    await sheetMenu(page, "Groceries copy", "Delete");
+    await expect(page.locator(".doc-name", { hasText: "Groceries copy" })).toHaveCount(0);
+    await expect(page.locator(".doc-name", { hasText: "Groceries" })).toHaveCount(1);
+  });
+
+  test("what is typed is saved, and still there after switching sheets", async ({ page }) => {
+    await open(page);
+    await newSheet(page, "kept = 41 + 1");
+    await page.locator(".doc-name", { hasText: "Scratch" }).click();
+    await expect(page.locator(".titlebar-title")).toHaveText("Scratch");
+    await page.locator(".doc-name", { hasText: "Untitled" }).click();
+    expect(await lines(page)).toEqual(["kept = 41 + 1"]);
+    expect(await results(page)).toEqual(["42"]);
+  });
+
+  test("search looks through every sheet and opens the line it finds", async ({ page }) => {
+    await open(page);
+    await page.getByLabel("Search sheets").first().fill("hotel");
+    const hit = page.locator(".hit").first();
+    await expect(hit).toContainText("hotel");
+    await hit.click();
+    await expect(page.locator(".titlebar-title")).toHaveText("Trip to Lisbon");
+    await page.getByLabel("Search sheets").first().fill("no such text anywhere");
+    await expect(page.locator(".hit")).toHaveCount(0);
+  });
+});
+
+test.describe("copy and export", () => {
+  test("a click on a result copies it; shortcuts copy the line and the sheet", async ({ page }) => {
+    await open(page, { platform: "windows" });
+    await newSheet(page, "price = $1,200\nprice + 15%");
+    await page.locator(".res-text", { hasText: "$1,380.00" }).click();
+    await expect.poll(() => copied(page)).toBe("$1,380.00");
+    await expect(page.locator(".toast")).toContainText("Copied");
+
+    await page.locator(".cm-content").click();
+    await page.keyboard.press("Control+Shift+L");
+    await expect.poll(() => copied(page)).toBe("price + 15% = $1,380.00");
+    await page.keyboard.press("Control+Shift+A");
+    await expect
+      .poll(() => copied(page))
+      .toBe("price = $1,200    $1,200.00\nprice + 15%       $1,380.00\n");
+    await page.keyboard.press("Control+Shift+C");
+    await expect.poll(() => copied(page)).toBe("$1,380.00");
+  });
+
+  for (const [label, extension] of [
+    ["Text", "txt"],
+    ["Markdown", "md"],
+    ["CSV", "csv"],
+    ["PDF", "pdf"],
+  ]) {
+    test(`exports as ${label}`, async ({ page }) => {
+      await open(page, { platform: "windows" });
+      await page.locator(".doc-name", { hasText: "Monthly budget" }).click();
+      await page.locator(".cm-content").click();
+      await page.keyboard.press("Control+e");
+      await page.getByRole("menuitem", { name: `Export as ${label}…` }).click();
+      await expect.poll(() => saved(page)).toMatchObject({ name: `Monthly budget.${extension}` });
+      expect((await saved(page))!.size).toBeGreaterThan(extension === "pdf" ? 5000 : 40);
+      await expect(page.locator(".toast")).toContainText(`Exported as ${label}`);
+    });
+  }
+});
+
+test.describe("keypad", () => {
+  const press = async (page: Page, keys: string[]) => {
+    for (const key of keys)
+      await page.locator(".keys .key").getByText(key, { exact: true }).click();
+  };
+  const layout = (page: Page, name: string) => page.getByRole("tab", { name }).click();
+
+  test("types into the sheet in all three layouts", async ({ page }) => {
+    await open(page);
+    await newSheet(page, "");
+    await page.getByRole("button", { name: "Show keypad" }).click();
+
+    await press(page, ["7", "×", "6", "↵"]);
+    await press(page, ["√", "8", "1", ")", "+", "2", "xʸ", "3", "↵"]);
+    await layout(page, "Scientific");
+    await press(page, ["sin", "3", "0", "°", ")", "+", "ln", "e", ")", "↵"]);
+    await press(page, ["5", "x!", "÷", "2", "x²", "↵"]);
+    await layout(page, "Programmer");
+    await press(page, ["0x", "F", "F", "AND", "0b", "1", "0", "1", "0", "↵"]);
+    await press(page, ["2", "5", "5", "hex", "↵"]);
+    await press(page, ["1", "<<", "4", "OR", "3"]);
+
+    expect(await lines(page)).toEqual([
+      "7 * 6",
+      "sqrt(81) + 2^3",
+      "sin(30°) + ln(e)",
+      "5! / 2^2",
+      "0xFF AND 0b1010",
+      "255 in hex",
+      "1 << 4 OR 3",
+    ]);
+    expect(await results(page)).toEqual(["42", "17", "1.5", "30", "10", "0xFF", "19"]);
+
+    // AC clears the line, ⌫ deletes one character, and the caret never leaves the sheet.
+    await press(page, ["⌫"]);
+    expect((await lines(page)).at(-1)).toBe("1 << 4 OR ");
+    await press(page, ["AC"]);
+    expect((await lines(page)).at(-1)).toBe("");
+    await page.keyboard.type("2 + 2");
+    expect((await results(page)).at(-1)).toBe("4");
+  });
+});
+
+test.describe("settings and shortcuts", () => {
+  test("number settings change the results at once", async ({ page }) => {
+    await open(page);
+    await newSheet(page, "1234567.891 / 3\nsin(90)");
+    // Two decimals, or three significant digits below 1; sin reads a plain number as radians.
+    expect(await results(page)).toEqual(["411,522.63", "0.894"]);
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.locator(".settings-nav").getByText("Numbers", { exact: true }).click();
+    await page.getByLabel("Decimal places").selectOption("4");
+    await page.getByLabel("Thousands separator").selectOption(" ");
+    await page.getByRole("radio", { name: "Degrees" }).click();
+    await page.keyboard.press("Escape");
+    expect(await results(page)).toEqual(["411 522.6303", "1"]);
+  });
+
+  test("the theme follows the setting", async ({ page }) => {
+    // No theme in the address, which would otherwise pin it for screenshots.
+    await page.goto("/");
+    await page.locator(".cm-content").waitFor();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("radio", { name: "Light" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await page.getByRole("radio", { name: "Dark" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  });
+
+  test("shortcuts are the same on both platforms, with ⌘ swapped for Ctrl", async ({ page }) => {
+    for (const [platform, mod] of [
+      ["macos", "Meta"],
+      ["windows", "Control"],
+    ]) {
+      await open(page, { platform });
+      await page.locator(".cm-content").click();
+      const count = (await docNames(page)).length;
+      await page.keyboard.press(`${mod}+n`);
+      await expect(page.locator(".doc-name")).toHaveCount(count + 1);
+      await page.keyboard.press(`${mod}+k`);
+      await expect(page.locator(".keys")).toBeVisible();
+      await page.keyboard.press(`${mod}+k`);
+      await expect(page.locator(".keys")).toHaveCount(0);
+      await page.keyboard.press(`${mod}+Backslash`);
+      await expect(page.locator(".sidebar")).toHaveCount(0);
+      await page.keyboard.press(`${mod}+Backslash`);
+      await expect(page.locator(".sidebar")).toBeVisible();
+      await page.keyboard.press(`${mod}+/`);
+      await expect(page.locator(".cheats")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await page.keyboard.press(`${mod}+,`);
+      await expect(page.locator(".settings")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.locator(".settings")).toHaveCount(0);
+    }
+  });
+});
+
+test.describe("quick entry", () => {
+  test("calculates as you type; Enter copies the answer and clears the field", async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 88 });
+    await page.goto("/quick.html?theme=dark");
+    const field = page.getByLabel("Calculation");
+    await field.fill("2 hours 30 min in minutes");
+    await expect(page.locator(".quick-result")).toHaveText("150 min");
+    await field.press("Enter");
+    await expect(page.locator(".quick-result")).toHaveText("Copied");
+    expect(await copied(page)).toBe("150 min");
+    await expect(field).toHaveValue("");
+    // Nothing to copy: Enter does nothing, Escape clears.
+    await field.fill("not a calculation");
+    await field.press("Enter");
+    expect(await copied(page)).toBe("150 min");
+    await field.press("Escape");
+    await expect(field).toHaveValue("");
+  });
+});

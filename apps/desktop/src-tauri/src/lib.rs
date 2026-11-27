@@ -152,6 +152,7 @@ pub fn run() {
             selftest::selftest_sleep,
             selftest::selftest_shell,
             selftest::selftest_quick,
+            selftest::selftest_clipboard,
             selftest::selftest_exit,
         ])
         .on_menu_event(|app, event| desktop::on_menu_event(app, event.id().as_ref()))
