@@ -37,7 +37,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        # The engine is plain TypeScript, so an Intel Mac runs these tests just as well; GitHub's
+        # Apple-silicon runners were often unavailable, and this job then never started.
+        os: [macos-26-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

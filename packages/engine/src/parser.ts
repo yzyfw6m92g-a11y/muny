@@ -1044,6 +1044,14 @@ class Parser {
     const fraction = this.fractionOf();
     if (fraction) return fraction;
     switch (lower) {
+      // unix 1700000000 · timestamp 1700000000: the same as `1700000000 as date`.
+      case "unix":
+      case "timestamp":
+        if (this.peek(1).t === "num") {
+          this.next("keyword");
+          return { k: "conv", e: this.parseNumber(), target: { fmt: FORMATS.date, text: "date" } };
+        }
+        break;
       case "today":
       case "now":
       case "tomorrow":

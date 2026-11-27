@@ -4,6 +4,12 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-11-27
+
+- `unix 1700000000` and `timestamp 1700000000` read as dates, like `1700000000 as date`.
+- Built and checked the same way as 1.0.0; this is also the first version that installs itself
+  as an update.
+
 ## [1.0.0] - 2026-11-27
 
 The first release.

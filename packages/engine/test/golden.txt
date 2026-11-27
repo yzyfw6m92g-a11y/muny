@@ -785,6 +785,9 @@ now in iso → 2026-11-27 10:00:00
 now as unix → 1795791600
 1795791600 as date → Fri, 27 Nov 2026, 10:00 am
 0 as date → Wed, 31 Dec 1969, 7:00 pm
+unix 1795791600 → Fri, 27 Nov 2026, 10:00 am
+timestamp 0 → Wed, 31 Dec 1969, 7:00 pm
+unix 1795791600 + 1 day → Sat, 28 Nov 2026, 10:00 am
 today * 2 → !can't be multiplied
 today + tomorrow → !can't be added
 

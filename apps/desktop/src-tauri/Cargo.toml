@@ -1,6 +1,6 @@
 [package]
 name = "numy"
-version = "1.0.0"
+version = "1.0.1"
 description = "Type math on the left, get answers on the right. Live prices included."
 authors = ["The Numy contributors"]
 license = "MIT"

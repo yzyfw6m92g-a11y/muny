@@ -1,0 +1,62 @@
+The brief's sheet in the installed release (macOS, /Applications/Numy.app 1.0.0)
+==============================================================================
+
+How it got there: the disk image downloaded from the README's link
+(releases/latest/download/Numy_macOS_universal.dmg), checked against SHA256SUMS.txt from the
+release, opened, Numy.app copied into /Applications. Spotlight then finds exactly
+/Applications/Numy.app (kMDItemVersion 1.0.0); `open -a Numy` (Launch Services, as Spotlight
+launches apps) started /Applications/Numy.app/Contents/MacOS/numy, which created ~/Numy with
+its welcome sheet. Gatekeeper's assessment (spctl) is "rejected", as expected for an
+ad-hoc-signed app: a browser download needs the README's first-launch steps.
+
+Then, in self-test mode (its own data folder), the sheet below with the stand-in for the AI
+API (no real key exists on this Mac), and scripts/e2e.mjs: all checks passed.
+
+App Numy 1.0.0 · taken 2026-11-27T17:37:18.920Z
+
+ 1  # Trip to Lisbon                                
+ 2  flights = $420 * 2                              $840.00
+ 3  hotel = 135 EUR * 4                             €540.00
+ 4  food: 60 EUR * 5                                €300.00
+ 5  sum in USD                                      $1,760.39
+      · FX:EUR — ECB via Frankfurter, 2026-11-27T15:00Z, daily
+ 6  // split three ways                             
+ 7  prev / 3                                        $586.80
+      · FX:EUR — ECB via Frankfurter, 2026-11-27T15:00Z, daily
+ 9  20% of 150                                      30
+10  $80 - 15%                                       $68.00
+11  25 is what % of 200                             12.5%
+12  5 km in miles                                   3.11 mi
+13  72 °F in °C                                     22.22 °C
+14  1.5 hours + 45 min                              2 h 15 min
+15  today + 3 weeks                                 Fri, 18 Dec 2026
+16  3pm in Tokyo                                    Sat 5:00 am Tokyo
+17  0xFF + 0b1010                                   265
+18  255 in hex                                      0xFF
+19  sin(30°) + sqrt(16)                             4.5
+21  x = 12                                          12
+22  y = x^2 / 3                                     48
+23  f(x) = 2x^2 + 3x - 5                            
+24  f(4)                                            39
+25  solve 2x + 3 = 11                               x = 4
+26  solve x^2 - 5x + 6 = 0                          x = 2, x = 3
+28  100 USD in EUR                                  €91.27
+      · FX:EUR — ECB via Frankfurter, 2026-11-27T15:00Z, daily
+29  1 BTC in USD                                    $59,687.73
+      · CRYPTO:BTC — Coinbase, 2026-11-27T17:37Z, 24h
+30  AAPL                                            $358.29
+      · STOCK:AAPL — Yahoo Finance, 2026-11-27T17:37Z, open
+31  10 AAPL + 5 MSFT in EUR                         €5,513.42
+      · STOCK:AAPL — Yahoo Finance, 2026-11-27T17:37Z, open
+      · STOCK:MSFT — Yahoo Finance, 2026-11-27T17:37Z, open
+      · FX:EUR — ECB via Frankfurter, 2026-11-27T15:00Z, daily
+32  S&P 500                                         7,283.67
+      · INDEX:SPX — Yahoo Finance, 2026-11-27T17:37Z, open
+34  how much are 12 shares of nvidia in pounds      £1,361.28
+      AI read as: 12 NVDA in GBP
+      · STOCK:NVDA — Yahoo Finance, 2026-11-27T17:37Z, open
+      · FX:GBP — ECB via Frankfurter, 2026-11-27T15:00Z, daily
+35  tip 18% on $64.50 split 3 ways                  $25.37
+      AI read as: ($64.50 + 18%) / 3
+36  monthly payment on 400k at 6.5% over 30 years   $2,528.27
+      AI read as: pmt(400k, 6.5%, 30 years)
