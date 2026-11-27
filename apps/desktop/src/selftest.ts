@@ -51,6 +51,11 @@ type Step =
   | { do: "copy"; what: "result" | "line" | "sheet"; file: string }
   /** Click keys on the keypad by the text on them. */
   | { do: "keys"; layout: "basic" | "scientific" | "programmer"; keys: string[] }
+  /**
+   * Look for a newer version and install it, as the app does by itself a few seconds after a
+   * normal start. Needs the runner's --updates flag; the new version runs from the next launch.
+   */
+  | { do: "update"; file: string }
   /** Press a key in the sheet, as the keyboard would. */
   | { do: "key"; key: string }
   /** Wait until AI assist has nothing in flight (and typing has been idle long enough). */
@@ -261,6 +266,25 @@ async function run(steps: Step[]) {
         }
         break;
       }
+      case "update": {
+        const outcome: Record<string, unknown> = { running: __APP_VERSION__ };
+        const note = () =>
+          invoke("selftest_write", { name: step.file, text: JSON.stringify(outcome, null, 2) });
+        try {
+          const found = await backend.checkForUpdate();
+          outcome.found = found?.version ?? null;
+          // Written down first: on Windows the installer takes over and this process ends.
+          await note();
+          if (found) {
+            await backend.installUpdate();
+            outcome.installed = true;
+          }
+        } catch (err) {
+          outcome.error = err instanceof Error ? err.message : String(err);
+        }
+        await note();
+        break;
+      }
       case "key": {
         const target = editor.view()?.contentDOM;
         const code = { Tab: 9, Enter: 13, Escape: 27 }[step.key] ?? 0;
@@ -411,10 +435,15 @@ async function run(steps: Step[]) {
   }
 }
 
-/** Run the self-test plan if the app was started in self-test mode. */
-export async function runSelfTest() {
+/** Run the self-test plan if the app was started in self-test mode. Says whether it was. */
+export async function runSelfTest(): Promise<boolean> {
   const plan = await invoke<{ steps: Step[] } | null>("selftest_plan").catch(() => null);
-  if (!plan?.steps) return;
+  if (!plan?.steps) return false;
+  void runPlan(plan.steps);
+  return true;
+}
+
+async function runPlan(steps: Step[]) {
   // Anything that goes wrong in the page while under test is written down.
   const errors: string[] = [];
   const note = (text: string) => {
@@ -426,7 +455,7 @@ export async function runSelfTest() {
     note(`Unhandled: ${e.reason?.stack ?? e.reason}`),
   );
   try {
-    await run(plan.steps);
+    await run(steps);
   } catch (err) {
     await invoke("selftest_write", {
       name: "error.txt",

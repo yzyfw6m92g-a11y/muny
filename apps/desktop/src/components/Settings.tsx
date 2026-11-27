@@ -628,6 +628,7 @@ function Assist({ s }: { s: AppSettings }) {
 
 function Keys() {
   const groups = [...new Set(SHORTCUTS.map((k) => k.group))];
+  const quick = settings.value.quickEntryHotkey;
   return (
     <div class="cheats">
       {groups.map((group) => (
@@ -639,6 +640,13 @@ function Keys() {
               <kbd>{shortcutLabel(k.keys)}</kbd>
             </div>
           ))}
+          {/* The one shortcut that works from any app, and the one you can change. */}
+          {group === "App" && quick && (
+            <div class="cheat" key="quick">
+              <span>Quick entry, from any app</span>
+              <kbd>{shortcutLabel(quick)}</kbd>
+            </div>
+          )}
         </>
       ))}
     </div>

@@ -3,7 +3,7 @@
 //
 //   node scripts/selftest.mjs --app <path to .app | binary> [--plan <plan.json>] [--out <dir>]
 //                             [--sheet <file.txt>] [--settings <json>] [--offline]
-//                             [--llm-mock | --llm-mock-no-beta] [--timeout <seconds>]
+//                             [--llm-mock | --llm-mock-no-beta] [--updates] [--timeout <seconds>]
 //
 // --llm-mock runs a local stand-in for the Anthropic API (scripts/llm-mock.mjs), so that AI
 // assist can be exercised with no key; what the app sent it is written to llm-requests.json.
@@ -94,6 +94,9 @@ const child = spawn(binaryOf(appPath), [], {
     APP_SELFTEST_DIR: out,
     ...(llmKey ? { APP_SELFTEST_KEY_ANTHROPIC: llmKey } : {}),
     ...(mock ? { APP_SELFTEST_LLM_URL: mock.url } : {}),
+    // --updates: let the app look for (and install) a newer release, which self-tests
+    // otherwise never do.
+    ...(args.includes("--updates") ? { APP_SELFTEST_UPDATES: "1" } : {}),
     // --offline: point every request at a dead local port, as if the network were down.
     ...(args.includes("--offline")
       ? {

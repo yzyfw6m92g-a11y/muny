@@ -135,8 +135,9 @@ async function start() {
   // Half a megabyte of company names: fetched once the window is up.
   setTimeout(() => void loadTickers(), 150);
   if (inTauri) {
-    startUpdateChecks();
-    void runSelfTest();
+    // Under test the plan decides when to look for an update; otherwise the app does.
+    const testing = await runSelfTest();
+    if (!testing) startUpdateChecks();
   }
 }
 

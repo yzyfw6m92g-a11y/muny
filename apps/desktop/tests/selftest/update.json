@@ -1,0 +1,7 @@
+{
+  "steps": [
+    { "do": "sheet", "name": "Update", "text": "2 + 2\n" },
+    { "do": "update", "file": "update.json" },
+    { "do": "exit" }
+  ]
+}

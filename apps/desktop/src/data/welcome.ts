@@ -50,6 +50,10 @@ pmt(400k, 6.5%, 30 years)
 0xFF + 0b1010
 255 in hex
 
+# Plain English
+// Add an AI key in Settings and lines like this one get an answer too:
+tip 18% on $64.50 split 3 ways
+
 // Press {MOD}/ for every shortcut and {MOD}, for settings.
 `;
 

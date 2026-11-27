@@ -95,9 +95,17 @@ export const SCREENS: Screen[] = [
     params: { platform: "windows", llm: "1" },
     setup: async (page) => {
       await openSheet("Trip to Lisbon")(page);
-      await page.locator(".cm-scroller").evaluate((el) => (el.scrollTop = el.scrollHeight));
+      const toEnd = () =>
+        page.locator(".cm-scroller").evaluate((el) => (el.scrollTop = el.scrollHeight));
+      await toEnd();
       // The three plain-English lines at the end, each with how it was read.
       await page.locator("[data-ghost-line] b").nth(2).waitFor();
+      // Each reading added a line; go to the end again now that the page has its final height.
+      await toEnd();
+      await page.waitForFunction(() => {
+        const el = document.querySelector(".cm-scroller")!;
+        return Math.abs(el.scrollTop + el.clientHeight - el.scrollHeight) < 1;
+      });
     },
     geometry: [".ghost", ".ghost-ai", ".cm-line", ".res"],
   },

@@ -3,9 +3,20 @@ import { expect, test, type Page } from "@playwright/test";
 // What the app does, checked in both engines (WebKit is the macOS web view, Chromium the
 // Windows one) against the in-browser stand-in for the desktop shell.
 
+const asked = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __asked?: { line: string }[] }).__asked ?? []);
+
 async function open(page: Page, params: Record<string, string> = {}) {
   await page.goto(`/?${new URLSearchParams({ theme: "dark", ...params })}`);
   await page.locator(".cm-content").waitFor();
+  if (params.llm) {
+    // The welcome sheet has a plain-English line of its own. Let that be asked about first,
+    // then start counting from nothing.
+    await expect.poll(async () => (await asked(page)).length).toBe(1);
+    await page.evaluate(() => {
+      (window as unknown as { __asked: unknown[] }).__asked = [];
+    });
+  }
 }
 
 /** Start a new sheet and type into it. */
@@ -25,8 +36,6 @@ const lines = (page: Page) =>
     }),
   );
 const results = (page: Page) => page.locator(".res-text").allTextContents();
-const asked = (page: Page) =>
-  page.evaluate(() => (window as unknown as { __asked?: { line: string }[] }).__asked ?? []);
 
 test.describe("AI assist", () => {
   test("reads a plain-English line, shows how, and Tab takes the reading", async ({ page }) => {
@@ -54,12 +63,13 @@ test.describe("AI assist", () => {
 
   test("sends the line and the names on the sheet, never their values", async ({ page }) => {
     await open(page, { llm: "1" });
-    await newSheet(page, "salary = $91,250\nf(x) = 2x\ntip 18% on $64.50 split 3 ways");
+    // (Not the welcome sheet's own example, whose reading is already known.)
+    await newSheet(page, "salary = $91,250\nf(x) = 2x\n40 hours at $28 per hour");
     await expect(page.locator("[data-ghost-line] b")).toHaveCount(1);
     const sent = await asked(page);
     expect(sent).toHaveLength(1);
     expect(sent[0]).toMatchObject({
-      line: "tip 18% on $64.50 split 3 ways",
+      line: "40 hours at $28 per hour",
       variables: ["salary"],
       functions: ["f(x)"],
       model: "claude-opus-5-5",
@@ -79,15 +89,17 @@ test.describe("AI assist", () => {
 
   test("waits for typing to pause, and asks about a line once", async ({ page }) => {
     await open(page, { llm: "1" });
-    await newSheet(page, "tip 18% on $64.50");
-    await page.keyboard.type(" split 3 ways", { delay: 40 });
+    await newSheet(page, "monthly payment on 400k at 6.5%");
+    await page.keyboard.type(" over 30 years", { delay: 40 });
     await expect(page.locator("[data-ghost-line] b")).toHaveCount(1);
     // Moving around and typing elsewhere does not ask again.
     await page.keyboard.press("Enter");
     await page.keyboard.type("1 + 1");
     await page.waitForTimeout(1200);
     const sent = await asked(page);
-    expect(sent.map((request) => request.line)).toEqual(["tip 18% on $64.50 split 3 ways"]);
+    expect(sent.map((request) => request.line)).toEqual([
+      "monthly payment on 400k at 6.5% over 30 years",
+    ]);
   });
 
   test("is entirely off without a key", async ({ page }) => {
