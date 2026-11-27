@@ -6,6 +6,7 @@ mod secrets;
 mod selftest;
 mod shell;
 
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
@@ -73,11 +74,16 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     desktop::handle_main_close(&window);
 
     // Should the UI never report in, show the window anyway rather than leave nothing on screen.
+    // Only then: a window that did appear and was closed to the tray must stay closed.
+    app.state::<shell::AppState>()
+        .main_presented
+        .store(false, Ordering::SeqCst);
     if !shell::started_hidden() {
         let fallback = window.clone();
         std::thread::spawn(move || {
             std::thread::sleep(Duration::from_secs(4));
-            if !fallback.is_visible().unwrap_or(true) {
+            let state = fallback.state::<shell::AppState>();
+            if !state.main_presented.swap(true, Ordering::SeqCst) {
                 let _ = fallback.show();
             }
         });

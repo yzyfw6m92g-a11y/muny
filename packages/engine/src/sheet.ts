@@ -341,7 +341,7 @@ export class Sheet {
             q.error === "not_found"
               ? `No price found for ${symbol}`
               : q.error === "no_source"
-                ? "Stock and index prices need a data source — choose one in Settings"
+                ? "Stock and index prices are switched off — turn them on in Settings"
                 : `No price for ${symbol} yet — its source could not be reached`,
           );
           err.notFound = q.error === "not_found";

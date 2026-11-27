@@ -197,6 +197,57 @@ test.describe("sheets", () => {
   });
 });
 
+test.describe("stock and index prices", () => {
+  const stockLine = (page: Page) => page.locator(".cm-line", { hasText: /^AAPL$/ });
+
+  test("work with no setup, and say where they come from", async ({ page }) => {
+    await open(page);
+    await page.locator(".doc-name", { hasText: "Trip to Lisbon" }).click();
+    await expect(stockLine(page)).toHaveCount(1);
+    const price = page.locator(".res-live", { hasText: "$231.42" });
+    await expect(price).toHaveCount(1);
+    await expect(page.locator(".banner")).toHaveCount(0);
+    await price.hover();
+    await expect(page.locator(".tooltip")).toContainText("Yahoo Finance");
+  });
+
+  test("a feed that stops answering falls back to saved prices, then suggests a key", async ({
+    page,
+  }) => {
+    await open(page, { stocks: "down" });
+    await page.locator(".doc-name", { hasText: "Trip to Lisbon" }).click();
+    // First: the last saved price, marked as out of date. No interruption yet.
+    await expect(page.locator(".res-stale", { hasText: "$231.42" })).toHaveCount(1);
+    await expect(page.locator(".banner")).toHaveCount(0);
+    // Still failing on the next refresh: now it is worth saying.
+    await page.getByRole("button", { name: "Refresh prices" }).click();
+    const banner = page.locator(".banner");
+    await expect(banner).toContainText("could not be updated");
+    await banner.getByRole("button", { name: "Add a key…" }).click();
+    await expect(page.locator(".settings")).toContainText("Finnhub key");
+    await page.keyboard.press("Escape");
+    await banner.getByRole("button", { name: "Not now" }).click();
+    await expect(banner).toHaveCount(0);
+  });
+
+  test("can be switched off, and back on from the notice", async ({ page }) => {
+    await open(page);
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.locator(".settings-nav").getByText("Live data", { exact: true }).click();
+    await page.getByRole("switch", { name: "Use Yahoo Finance’s public feed" }).click();
+    await page.keyboard.press("Escape");
+    await page.locator(".doc-name", { hasText: "Trip to Lisbon" }).click();
+    const banner = page.locator(".banner");
+    await expect(banner).toContainText("switched off");
+    await expect(page.locator(".res-live", { hasText: "$231.42" })).toHaveCount(0);
+    // Currencies never depended on it.
+    await expect(page.locator(".res-live", { hasText: "€91.98" })).toHaveCount(1);
+    await banner.getByRole("button", { name: "Turn on" }).click();
+    await expect(page.locator(".res-live", { hasText: "$231.42" })).toHaveCount(1);
+    await expect(banner).toHaveCount(0);
+  });
+});
+
 test.describe("copy and export", () => {
   test("a click on a result copies it; shortcuts copy the line and the sheet", async ({ page }) => {
     await open(page, { platform: "windows" });

@@ -25,9 +25,12 @@ export interface AppSettings {
   /** Seconds between live-price refreshes while the window is focused. 0 turns it off. */
   refreshSeconds: number;
   stockProvider: (typeof STOCK_PROVIDERS)[number]["id"];
-  /** Opt-in: use Yahoo Finance's unofficial public endpoint for shares and indices. */
+  /**
+   * Use Yahoo Finance's unofficial public endpoint for shares and indices. On by default (the
+   * user's decision), so that tickers work with no setup; a saved provider key takes precedence.
+   */
   allowUnofficialStocks: boolean;
-  /** The "choose a source for stock prices" prompt was dismissed. */
+  /** The notice about stock prices (feed failing, or no source at all) was dismissed. */
   stockPromptDismissed: boolean;
   llmEnabled: boolean;
   llmModel: string;
@@ -50,7 +53,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   engine: DEFAULT_SETTINGS,
   refreshSeconds: 60,
   stockProvider: "auto",
-  allowUnofficialStocks: false,
+  allowUnofficialStocks: true,
   stockPromptDismissed: false,
   llmEnabled: true,
   llmModel: "claude-opus-5-5",

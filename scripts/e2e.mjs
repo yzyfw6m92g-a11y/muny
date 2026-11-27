@@ -95,15 +95,16 @@ if (run("sheet")) {
   check(at(15).kind === "value" && /\d{4}$/.test(at(15).text), "line 15 is a date");
   check(at(16).kind === "value" && at(16).text.includes("Tokyo"), "line 16 is a time in Tokyo");
   // Live prices: a value with a named source, or a plain statement that it could not be had.
-  for (const n of [5, 7, 28, 29]) {
+  // Shares and the index (lines 30 to 32) work with no setup too, through the built-in feed;
+  // that feed is unofficial and does not always answer, least of all from a CI runner.
+  for (const n of [5, 7, 28, 29, 30, 31, 32]) {
     const line = at(n);
     if (line.kind === "value")
       check(line.live?.length > 0 && line.live[0].source, `line ${n} names its source`);
     else notes.push(`sheet line ${n} “${line.src}”: ${line.kind} ${line.message ?? ""}`);
     check(["value", "error", "pending"].includes(line.kind), `line ${n} is live`);
+    check(!/switched off/.test(line.message ?? ""), `line ${n} has a source without any setup`);
   }
-  // No key and no opt-in: shares and indices ask for a source instead of guessing.
-  for (const n of [30, 31, 32]) check(at(n).kind === "error", `line ${n} asks for a price source`);
   // Plain English with no API key: nothing shown, nothing sent.
   for (const n of [34, 35, 36]) equal(at(n).kind, "empty", `line ${n} without a key`);
   const chrome = json("sheet", "chrome.json");
@@ -118,6 +119,42 @@ if (run("sheet")) {
   }
 }
 
+// ── 1b. Shares and indices: on with no setup, off at once when switched off ───────────────
+if (run("stocks", ["--plan", join(plans, "stocks.json")])) {
+  const on = json("stocks", "on.json").lines;
+  const off = json("stocks", "off.json").lines;
+  const again = json("stocks", "on-again.json").lines;
+  let answered = 0;
+  for (const n of [1, 2, 3]) {
+    const line = on[n - 1];
+    if (line.kind === "value") {
+      answered++;
+      check(
+        line.live?.some((q) => /Yahoo/.test(q.source)),
+        `“${line.src}” names Yahoo Finance as its source`,
+      );
+    } else notes.push(`stocks “${line.src}”: ${line.kind} ${line.message ?? ""}`);
+    check(!/switched off/.test(line.message ?? ""), `“${line.src}” has a source without any setup`);
+    // Switched off: no price at all, at once, and the line says why.
+    equal(off[n - 1].kind, "error", `“${line.src}” with the feed switched off`);
+    check(
+      /switched off/.test(off[n - 1].message ?? ""),
+      `“${line.src}” says prices are switched off`,
+    );
+    check(
+      !/switched off/.test(again[n - 1].message ?? ""),
+      `“${line.src}” comes back when switched on`,
+    );
+  }
+  if (answered === 0) notes.push("stocks: the built-in feed did not answer from this machine");
+  // Currencies never depended on that switch.
+  for (const lines of [on, off, again])
+    check(
+      lines[3].kind !== "error" || !/switched off/.test(lines[3].message ?? ""),
+      "currencies are unaffected",
+    );
+}
+
 // ── 2. Tray, menus, quick entry, closing to the tray ───────────────────────────────────────
 if (run("shell", ["--plan", join(plans, "shell.json")])) {
   const shell = json("shell", "shell.json");
@@ -129,6 +166,7 @@ if (run("shell", ["--plan", join(plans, "shell.json")])) {
   equal(shell.quick?.copied, "150 min", "Enter copies the answer");
   equal(shell.quick?.hiddenAfterEnter, true, "quick entry goes away after Enter");
   equal(shell.close?.visibleAfterClose, false, "closing the window hides it");
+  equal(shell.close?.visibleFiveSecondsLater, false, "and it stays hidden");
   equal(shell.close?.visibleAfterReopen, true, "the window comes back");
 }
 

@@ -1,21 +1,22 @@
-Live prices with no API key (debug build, macOS)
-================================================
+Live prices with no API key and no setup (debug build, macOS)
+=============================================================
 
 scripts/selftest.mjs against a fresh profile: the brief's acceptance sheet in the real app.
-Currencies and crypto resolve with no setup; stocks and indices ask for a source.
+Currencies, crypto, shares and the index all resolve out of the box. Shares and the index
+come from Yahoo Finance's public feed, which is on by default (the user's decision).
 
-App Numy 1.0.0 · macos · taken 2026-11-27T10:42:46.714Z
-Price status: {"updated": 1795776166584, "offline": false, "loading": false}
+App Numy 1.0.0 · macos · taken 2026-11-27T15:22:28.449Z
+Price status: {"updated": 1795792948343, "offline": false, "loading": false}
 
  1  # Trip to Lisbon                                
  2  flights = $420 * 2                              $840.00
  3  hotel = 135 EUR * 4                             €540.00
  4  food: 60 EUR * 5                                €300.00
- 5  sum in USD                                      $1,761.90
-      · FX:EUR = 1.097502085253962 — ECB via Frankfurter, as of 2026-11-26T15:00:00.000Z, market daily
+ 5  sum in USD                                      $1,760.39
+      · FX:EUR = 1.0956982885192732 — ECB via Frankfurter, as of 2026-11-27T15:00:00.000Z, market daily
  6  // split three ways                             
- 7  prev / 3                                        $587.30
-      · FX:EUR = 1.097502085253962 — ECB via Frankfurter, as of 2026-11-26T15:00:00.000Z, market daily
+ 7  prev / 3                                        $586.80
+      · FX:EUR = 1.0956982885192732 — ECB via Frankfurter, as of 2026-11-27T15:00:00.000Z, market daily
  9  20% of 150                                      30
 10  $80 - 15%                                       $68.00
 11  25 is what % of 200                             12.5%
@@ -33,13 +34,18 @@ Price status: {"updated": 1795776166584, "offline": false, "loading": false}
 24  f(4)                                            39
 25  solve 2x + 3 = 11                               x = 4
 26  solve x^2 - 5x + 6 = 0                          x = 2, x = 3
-28  100 USD in EUR                                  €91.12
-      · FX:EUR = 1.097502085253962 — ECB via Frankfurter, as of 2026-11-26T15:00:00.000Z, market daily
-29  1 BTC in USD                                    $61,538.88
-      · CRYPTO:BTC = 61538.87999981594 — Coinbase, as of 2026-11-27T10:42:46.260Z, market 24h
-30  AAPL                                            ! Stock and index prices need a data source — choose one in Settings
-31  10 AAPL + 5 MSFT in EUR                         ! Stock and index prices need a data source — choose one in Settings
-32  S&P 500                                         ! Stock and index prices need a data source — choose one in Settings
+28  100 USD in EUR                                  €91.27
+      · FX:EUR = 1.0956982885192732 — ECB via Frankfurter, as of 2026-11-27T15:00:00.000Z, market daily
+29  1 BTC in USD                                    $59,377.44
+      · CRYPTO:BTC = 59377.440000055125 — Coinbase, as of 2026-11-27T15:22:27.989Z, market 24h
+30  AAPL                                            $358.04
+      · STOCK:AAPL = 358.04 — Yahoo Finance, as of 2026-11-27T15:22:26.000Z, market open
+31  10 AAPL + 5 MSFT in EUR                         €5,509.00
+      · STOCK:AAPL = 358.04 — Yahoo Finance, as of 2026-11-27T15:22:26.000Z, market open
+      · STOCK:MSFT = 491.16 — Yahoo Finance, as of 2026-11-27T15:22:27.000Z, market open
+      · FX:EUR = 1.0956982885192732 — ECB via Frankfurter, as of 2026-11-27T15:00:00.000Z, market daily
+32  S&P 500                                         7,236.77
+      · INDEX:SPX = 7236.77 — Yahoo Finance, as of 2026-11-27T15:22:25.000Z, market open
 34  how much are 12 shares of nvidia in pounds      
 35  tip 18% on $64.50 split 3 ways                  
 36  monthly payment on 400k at 6.5% over 30 years   

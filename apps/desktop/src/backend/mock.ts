@@ -147,14 +147,19 @@ export function createMockBackend(): Backend {
     revealDocsFolder: async () => {},
 
     fetchQuotes: async (keys, _force, options): Promise<QuoteBatch> => {
-      // ?stocks=ask: behave like a fresh install, where shares need a source to be chosen.
-      const ask = params.get("stocks") === "ask" && !options.allowUnofficial;
+      // With the built-in feed switched off (and no key, which the stand-in never has) shares
+      // have no source. ?stocks=down: the feed is on but not answering, so saved prices are
+      // served, marked as out of date.
+      const off = !options.allowUnofficial;
+      const down = params.get("stocks") === "down";
       const quotes: Record<string, QuoteState> = {};
       for (const key of keys) {
         const hit = QUOTES[key];
         const market = key.startsWith("STOCK:") || key.startsWith("INDEX:");
-        if (market && ask) quotes[key] = { error: "no_source" };
-        else if (hit && !("error" in hit)) {
+        if (market && off) quotes[key] = { error: "no_source" };
+        else if (market && down && hit && !("error" in hit)) {
+          quotes[key] = { ...hit, stale: true, ts: now - 26 * 3_600_000 };
+        } else if (hit && !("error" in hit)) {
           quotes[key] = offline ? { ...hit, stale: true, ts: now - 5 * 3_600_000 } : hit;
         } else quotes[key] = { error: offline ? "unavailable" : "not_found" };
       }

@@ -18,9 +18,9 @@ The first release.
   `prev`.
 - **A solver**: `solve 2x + 3 = 11`, quadratics and higher polynomials, systems of linear
   equations across lines, and a numeric fallback (`solve cos(x) = x`).
-- **Live prices** for currencies and crypto with no setup, and for shares and indices with a free
-  key or an opt-in feed. Every live value shows its source and time, and the last value is kept
-  for when you are offline.
+- **Live prices** for currencies, crypto, shares and indices with no setup. Every live value
+  shows its source and time, and the last value is kept for when you are offline. Share and index
+  prices come from Yahoo Finance's unofficial public feed unless you add a provider key.
 - **AI assist** (optional, with your own Anthropic API key): a line in plain English is
   translated into an expression you can see, and the app does the arithmetic.
 - **A keypad** with Basic, Scientific and Programmer layouts.

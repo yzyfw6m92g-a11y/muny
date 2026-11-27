@@ -522,11 +522,23 @@ function LiveData({ s }: { s: AppSettings }) {
 
       <h3>Stocks and indices</h3>
       <div class="note">
-        No free source both needs no key and permits use by an app like this one, so stock and index
-        prices need one of the choices below. A free key from any of these providers is enough;
-        index levels need a plan that includes them, or the Yahoo feed.
+        These work with no setup, through <b>Yahoo Finance’s public feed</b>. Be aware of what that
+        is: the feed is unofficial. Yahoo does not document it, its terms do not permit automated
+        access without permission, prices may be delayed, and it can stop working without notice.
+        When it does, you see the last saved price, marked as out of date. For something dependable,
+        add a free key from one of the providers below; a key is always used first.
       </div>
-      <Row label="Provider" hint="Automatic uses whichever key you have saved.">
+      <Row
+        label="Use Yahoo Finance’s public feed"
+        hint="On unless you switch it off. With it off and no key saved, stock and index lines show no price."
+      >
+        <Switch
+          label="Use Yahoo Finance’s public feed"
+          checked={s.allowUnofficialStocks}
+          onChange={(allowUnofficialStocks) => update({ allowUnofficialStocks })}
+        />
+      </Row>
+      <Row label="Provider with a key" hint="Automatic uses whichever key you have saved.">
         <Select
           label="Stock price provider"
           value={s.stockProvider}
@@ -552,17 +564,10 @@ function LiveData({ s }: { s: AppSettings }) {
         placeholder="Paste key"
         hint="alphavantage.co · free plan: 25 requests a day"
       />
-      <Row
-        label="Use Yahoo Finance’s public feed"
-        hint="Needs no key and covers shares and indices worldwide. It is unofficial: Yahoo does not document it, may block it at any time, and its terms do not permit automated access without permission. Your choice."
-      >
-        <Switch
-          label="Use Yahoo Finance’s public feed"
-          checked={s.allowUnofficialStocks}
-          onChange={(allowUnofficialStocks) => update({ allowUnofficialStocks })}
-        />
-      </Row>
-      <div class="note">Prices may be delayed. Nothing here is investment advice.</div>
+      <div class="note">
+        Index levels need a provider plan that includes them; without one they come from the Yahoo
+        feed. Prices may be delayed. Nothing here is investment advice.
+      </div>
     </>
   );
 }
@@ -682,9 +687,9 @@ export function AboutPane() {
           {link("https://frankfurter.dev", "Frankfurter")}; other currencies and crypto from{" "}
           {link("https://www.coinbase.com", "Coinbase")} and{" "}
           {link("https://github.com/fawazahmed0/exchange-api", "currency-api")}. Share and index
-          prices, when you switch them on: your chosen provider (Finnhub, Twelve Data, Alpha
-          Vantage) or Yahoo Finance. Company names: the Nasdaq Trader symbol directory. Prices may
-          be delayed. Nothing here is investment advice.
+          prices: Yahoo Finance’s public feed, which is unofficial, may be delayed and can stop
+          working; or the provider whose key you add (Finnhub, Twelve Data, Alpha Vantage). Company
+          names: the Nasdaq Trader symbol directory. Nothing here is investment advice.
         </div>
         <div class="note">
           <b>Privacy.</b> No telemetry, no analytics, no account. The app talks to the price sources

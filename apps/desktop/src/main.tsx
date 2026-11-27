@@ -1,5 +1,5 @@
 import { render } from "preact";
-import { useEffect } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 import { actions } from "./actions";
 import { backend } from "./backend";
 import { Footer } from "./components/Footer";
@@ -26,8 +26,13 @@ function App() {
   const s = settings.value;
 
   useEffect(() => startAutoRefresh(s.refreshSeconds), [s.refreshSeconds]);
-  // A different choice of stock source: ask again for the prices that were waiting on it.
-  useEffect(() => void retryMarketQuotes(), [s.stockProvider, s.allowUnofficialStocks]);
+  // A different choice of stock source: ask again for share and index prices. (Not at start-up:
+  // the sheet asks for what it needs by itself.)
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) void retryMarketQuotes();
+    started.current = true;
+  }, [s.stockProvider, s.allowUnofficialStocks]);
 
   if (!docsReady.value) return <div class="app" />;
   const hasDoc = currentDoc.value !== null;

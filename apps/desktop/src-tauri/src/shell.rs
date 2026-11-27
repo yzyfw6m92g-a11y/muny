@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::fs;
 use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager, WebviewWindow};
 use tauri_plugin_clipboard_manager::ClipboardExt;
@@ -32,6 +32,8 @@ pub struct AppState {
     pub keep_running: AtomicBool,
     /// An update that has been found and not yet installed.
     pub update: Mutex<Option<tauri_plugin_updater::Update>>,
+    /// The main window's page has reported in (or been given up on) since the window was made.
+    pub main_presented: AtomicBool,
 }
 
 /// Passed by the login item so that the app starts in the menu bar / tray without a window.
@@ -164,10 +166,14 @@ pub fn open_external(app: AppHandle, url: String) -> CmdResult<()> {
 pub fn window_ready(window: WebviewWindow) {
     match window.label() {
         // Started at login: stay in the menu bar / tray until asked for.
-        "main" if started_hidden() => {}
         "main" => {
-            let _ = window.show();
-            let _ = window.set_focus();
+            let state = window.state::<AppState>();
+            state.main_presented.store(true, Ordering::SeqCst);
+            // Started at login: stay in the menu bar / tray until asked for.
+            if !started_hidden() {
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
         }
         "quick" => crate::desktop::present_quick(&window),
         _ => {}

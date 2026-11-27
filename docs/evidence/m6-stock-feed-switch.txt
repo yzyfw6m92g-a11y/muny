@@ -1,0 +1,28 @@
+Switching the built-in stock feed off and on (debug build, macOS)
+==============================================================
+
+apps/desktop/tests/selftest/stocks.json: on by default, then Settings → Live data → off, then on.
+
+On (the default)
+  AAPL                       $358.07
+  10 AAPL + 5 MSFT in EUR    €5,509.53
+  S&P 500                    7,238.25
+  100 USD in EUR             €91.27
+
+Switched off
+  AAPL                       ! Stock and index prices are switched off — turn them on in Settings
+  10 AAPL + 5 MSFT in EUR    ! Stock and index prices are switched off — turn them on in Settings
+  S&P 500                    ! Stock and index prices are switched off — turn them on in Settings
+  100 USD in EUR             €91.27
+
+Switched on again
+  AAPL                       $358.07
+  10 AAPL + 5 MSFT in EUR    €5,509.53
+  S&P 500                    7,238.25
+  100 USD in EUR             €91.27
+
+Hover card on the first line:
+  $358.073
+  Apple Inc.
+  Yahoo Finance · 10:22 (just now) · market open
+  Click to copy

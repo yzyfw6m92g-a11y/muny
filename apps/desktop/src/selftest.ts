@@ -394,12 +394,16 @@ async function run(steps: Step[]) {
         backend.closeWindow();
         await sleep(600);
         const closed = await shellState();
+        // Long enough for anything that might bring the window back by itself to have done so.
+        await sleep(4200);
+        const later = await shellState();
         backend.showMainWindow();
         await sleep(600);
         const reopened = await shellState();
         notes.close = {
           keepInTray: settings.value.keepInTray,
           visibleAfterClose: closed.mainVisible,
+          visibleFiveSecondsLater: later.mainVisible,
           visibleAfterReopen: reopened.mainVisible,
         };
         break;

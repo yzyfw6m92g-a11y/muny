@@ -62,7 +62,8 @@ pub struct FetchOptions {
     /// `auto`, `finnhub`, `twelvedata` or `alphavantage`.
     #[serde(default)]
     stock_provider: String,
-    /// The user has opted in to Yahoo Finance's unofficial public endpoint.
+    /// Yahoo Finance's unofficial public endpoint may be used (the default; the user can
+    /// switch it off).
     #[serde(default)]
     allow_unofficial: bool,
 }
@@ -143,9 +144,29 @@ fn parse_key(key: &str) -> Option<(Kind, &str)> {
 fn ttl(kind: Kind) -> u64 {
     match kind {
         Kind::Fx => 20 * 60_000,
-        _ => 15_000,
+        Kind::Crypto => 15_000,
+        // Once a minute at most: the default source for shares is a public feed that should be
+        // asked as little as possible.
+        Kind::Stock | Kind::Index => 60_000,
     }
 }
+
+/// How long one cached quote stands in for a fresh one. A closed market's last price cannot
+/// change, so it is asked about only now and then; a manual refresh shortens the wait but does
+/// not remove it.
+fn serve_window(kind: Kind, quote: &Quote, force: bool) -> u64 {
+    let listed = matches!(kind, Kind::Stock | Kind::Index);
+    let closed = listed && quote.market.as_deref() == Some("closed");
+    match (force, listed) {
+        (true, true) => 10_000,
+        (true, false) => 2_000,
+        (false, _) if closed => 10 * 60_000,
+        (false, _) => ttl(kind),
+    }
+}
+
+/// How many share or index lookups run at once.
+const LOOKUPS_AT_ONCE: usize = 4;
 
 /// Beyond this age a cached quote is shown as out of date until it has been refreshed.
 fn too_old(kind: Kind, age: u64) -> bool {
@@ -772,6 +793,7 @@ pub async fn quotes_fetch(
     }
     let mut quotes: HashMap<String, QuoteState> = HashMap::new();
     let mut wanted: Vec<(String, Kind, String)> = Vec::new();
+    let providers = stock_providers(&app, &options);
     let http;
     let cooling: HashSet<&'static str>;
     {
@@ -793,10 +815,14 @@ pub async fn quotes_fetch(
                 quotes.insert(key, QuoteState::Missing { error: "not_found" });
                 continue;
             };
-            // A manual refresh still leaves a couple of seconds between calls.
-            let window = if force { 2_000 } else { ttl(kind) };
+            // With the built-in feed switched off and no key saved there is no source for shares
+            // at all, and saying so takes effect at once: no price is served from the cache.
+            if providers.is_empty() && matches!(kind, Kind::Stock | Kind::Index) {
+                quotes.insert(key, QuoteState::Missing { error: "no_source" });
+                continue;
+            }
             if let Some(entry) = store.entries.get(&key) {
-                if now.saturating_sub(entry.fetched) < window {
+                if now.saturating_sub(entry.fetched) < serve_window(kind, &entry.quote, force) {
                     quotes.insert(key, QuoteState::Quote(entry.quote.clone()));
                     continue;
                 }
@@ -821,7 +847,6 @@ pub async fn quotes_fetch(
             .map(|(_, _, s)| s.clone())
             .collect()
     };
-    let providers = stock_providers(&app, &options);
     let symbols: Vec<&(String, Kind, String)> = wanted
         .iter()
         .filter(|(_, kind, _)| matches!(kind, Kind::Stock | Kind::Index))
@@ -830,42 +855,51 @@ pub async fn quotes_fetch(
     let fiat = codes(Kind::Fx);
     let crypto = codes(Kind::Crypto);
     let rates = fetch_rates(&http, &fiat, &crypto, now);
-    let lookups = futures::future::join_all(symbols.iter().map(|(key, kind, symbol)| {
-        let providers = &providers;
-        let http = &http;
-        let cooling = &cooling;
-        async move {
-            let mut last = Outcome::NoSource;
-            let mut limited: Vec<&'static str> = Vec::new();
-            let mut unreachable: Vec<&'static str> = Vec::new();
-            for (provider, api_key) in providers {
-                if cooling.contains(provider.id()) {
-                    last = Outcome::Failed(Failure::RateLimited);
-                    continue;
+    // A few at a time, so that a long sheet does not turn into a burst of requests.
+    let lookups = async {
+        let mut found = Vec::new();
+        for group in symbols.chunks(LOOKUPS_AT_ONCE) {
+            let batch = futures::future::join_all(group.iter().map(|(key, kind, symbol)| {
+                let providers = &providers;
+                let http = &http;
+                let cooling = &cooling;
+                async move {
+                    let mut last = Outcome::NoSource;
+                    let mut limited: Vec<&'static str> = Vec::new();
+                    let mut unreachable: Vec<&'static str> = Vec::new();
+                    for (provider, api_key) in providers {
+                        if cooling.contains(provider.id()) {
+                            last = Outcome::Failed(Failure::RateLimited);
+                            continue;
+                        }
+                        if std::env::var_os("APP_TRACE").is_some() {
+                            eprintln!("[quotes] asking {} for {symbol}", provider.id());
+                        }
+                        let outcome =
+                            fetch_symbol(http, *provider, api_key.as_deref(), *kind, symbol, now)
+                                .await;
+                        if outcome == Outcome::Failed(Failure::RateLimited) {
+                            limited.push(provider.id());
+                        }
+                        if outcome == Outcome::Failed(Failure::Network) {
+                            unreachable.push(provider.id());
+                        }
+                        // A source that cannot serve this symbol leaves the next one to try.
+                        let settled = matches!(outcome, Outcome::Fresh(_));
+                        if outcome != Outcome::NoSource {
+                            last = outcome;
+                        }
+                        if settled {
+                            break;
+                        }
+                    }
+                    (key.clone(), last, limited, unreachable)
                 }
-                if std::env::var_os("APP_TRACE").is_some() {
-                    eprintln!("[quotes] asking {} for {symbol}", provider.id());
-                }
-                let outcome =
-                    fetch_symbol(http, *provider, api_key.as_deref(), *kind, symbol, now).await;
-                if outcome == Outcome::Failed(Failure::RateLimited) {
-                    limited.push(provider.id());
-                }
-                if outcome == Outcome::Failed(Failure::Network) {
-                    unreachable.push(provider.id());
-                }
-                // A source that cannot serve this symbol leaves the next one to try.
-                let settled = matches!(outcome, Outcome::Fresh(_));
-                if outcome != Outcome::NoSource {
-                    last = outcome;
-                }
-                if settled {
-                    break;
-                }
-            }
-            (key.clone(), last, limited, unreachable)
+            }));
+            found.extend(batch.await);
         }
-    }));
+        found
+    };
     let (mut outcomes, looked_up) = futures::future::join(rates, lookups).await;
 
     let mut limited: HashSet<&'static str> = HashSet::new();
@@ -1218,6 +1252,22 @@ mod tests {
     #[test]
     fn freshness_windows() {
         assert!(ttl(Kind::Fx) > ttl(Kind::Stock));
+        // Shares: a minute while the market is open, ten once it has closed, and even a manual
+        // refresh waits ten seconds.
+        let quote = |market: &str| Quote {
+            price: 1.0,
+            currency: None,
+            ts: NOW,
+            source: "test".into(),
+            name: None,
+            market: Some(market.into()),
+            stale: false,
+        };
+        assert_eq!(serve_window(Kind::Stock, &quote("open"), false), 60_000);
+        assert_eq!(serve_window(Kind::Stock, &quote("closed"), false), 600_000);
+        assert_eq!(serve_window(Kind::Index, &quote("closed"), true), 10_000);
+        assert_eq!(serve_window(Kind::Crypto, &quote("24h"), false), 15_000);
+        assert_eq!(serve_window(Kind::Fx, &quote("daily"), true), 2_000);
         assert!(!too_old(Kind::Fx, 20 * 3_600_000));
         assert!(too_old(Kind::Fx, 30 * 3_600_000));
         assert!(too_old(Kind::Stock, 11 * 60_000));

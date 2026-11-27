@@ -103,22 +103,25 @@ then tickers. Write `$AAPL` to say "ticker" outright.
 
 ## Live prices
 
-Currencies and crypto work the moment you install Numy, with no account and no key.
+Everything works the moment you install Numy, with no account and no key.
 
 | What               | Where it comes from                                                                                                                                                                                    |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Currencies         | European Central Bank reference rates through [Frankfurter](https://frankfurter.dev); Coinbase and [currency-api](https://github.com/fawazahmed0/exchange-api) for currencies the ECB does not publish |
 | Crypto             | [Coinbase](https://www.coinbase.com) public prices                                                                                                                                                     |
-| Shares and indices | Your choice — see below                                                                                                                                                                                |
+| Shares and indices | Yahoo Finance's public feed, unless you add a key — see below                                                                                                                                          |
 
-**Shares and indices need one decision from you.** We found no source that both needs no key
-and permits use by an app like this, so Numy asks the first time you type a ticker:
+**About share and index prices.** They come from Yahoo Finance's public feed, and you should
+know what that is. The feed is unofficial: Yahoo does not document it, its terms do not permit
+automated access without permission, prices may be delayed, and it can stop working without
+notice. Numy asks it as little as it can — once a minute at most, less when a market is closed —
+and when it does not answer you see the last saved price, marked as out of date. If it keeps
+failing, Numy suggests the dependable alternative:
 
 - add a free API key from [Finnhub](https://finnhub.io), [Twelve Data](https://twelvedata.com) or
-  [Alpha Vantage](https://www.alphavantage.co) (stored in your system keychain), or
-- switch on Yahoo Finance's public feed. It needs no key and covers shares and indices worldwide,
-  but it is unofficial: Yahoo does not document it, may block it at any time, and its terms do
-  not permit automated access without permission. It is off unless you turn it on.
+  [Alpha Vantage](https://www.alphavantage.co) in Settings → Live data. A key is stored in your
+  system keychain and is always used first.
+- You can switch the Yahoo feed off in the same place.
 
 Every live value carries a small dot. Hover over it for the source, the time of the price and
 whether the market is open. Prices refresh every minute while the window is in front (you can
@@ -194,7 +197,7 @@ The same on both systems, with ⌘ on a Mac and Ctrl on Windows.
 
 No telemetry, no analytics, no account. Numy contacts only:
 
-- the price sources above, with the symbols on your sheet;
+- the price sources above, with the currency codes and ticker symbols on your sheet;
 - GitHub, to look for a new version;
 - Anthropic, only if you add a key for AI assist, as described above.
 

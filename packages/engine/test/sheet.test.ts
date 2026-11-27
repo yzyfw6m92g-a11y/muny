@@ -172,7 +172,8 @@ describe("stock prices without a data source", () => {
       ["error", true],
       ["error", true],
     ]);
-    expect(r.lines[0].message).toContain("data source");
+    // (Only possible once the user has switched the built-in feed off and saved no key.)
+    expect(r.lines[0].message).toContain("switched off");
     // Currencies keep working: they need no choice.
     expect(r.lines[3].text).toBe("€90.91");
   });

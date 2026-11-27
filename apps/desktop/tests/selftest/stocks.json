@@ -1,0 +1,25 @@
+{
+  "steps": [
+    {
+      "do": "sheet",
+      "name": "Stocks",
+      "text": "AAPL\n10 AAPL + 5 MSFT in EUR\nS&P 500\n100 USD in EUR\n"
+    },
+    { "do": "waitPrices", "ms": 25000 },
+    { "do": "sleep", "ms": 1500 },
+    { "do": "waitPrices", "ms": 25000 },
+    { "do": "results", "file": "on.json" },
+    { "do": "hover", "line": 1, "file": "hover.json" },
+    { "do": "settings", "patch": { "allowUnofficialStocks": false } },
+    { "do": "sleep", "ms": 1500 },
+    { "do": "waitPrices", "ms": 10000 },
+    { "do": "results", "file": "off.json" },
+    { "do": "settings", "patch": { "allowUnofficialStocks": true } },
+    { "do": "sleep", "ms": 1500 },
+    { "do": "waitPrices", "ms": 25000 },
+    { "do": "sleep", "ms": 1500 },
+    { "do": "waitPrices", "ms": 25000 },
+    { "do": "results", "file": "on-again.json" },
+    { "do": "exit" }
+  ]
+}

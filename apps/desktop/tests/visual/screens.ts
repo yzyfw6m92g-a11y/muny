@@ -146,12 +146,28 @@ export const SCREENS: Screen[] = [
     geometry: [".keypad", ".keypad-head > *", ".keys > *", ".cm-line", ".res"],
   },
   {
-    id: "stock-source-prompt",
-    params: { platform: "macos", stocks: "ask" },
+    // The built-in feed for shares has stopped answering twice running: saved prices are
+    // shown, marked as out of date, and a key is suggested.
+    id: "stock-feed-down",
+    params: { platform: "macos", stocks: "down" },
     setup: async (page) => {
-      await page.getByRole("button", { name: "New sheet" }).click();
-      await page.locator(".cm-content").click();
-      await page.keyboard.type("10 AAPL");
+      await openSheet("Trip to Lisbon")(page);
+      await page.locator(".res-stale").first().waitFor();
+      await page.getByRole("button", { name: "Refresh prices" }).click();
+      await page.locator(".banner").waitFor();
+      await page.locator(".toast").waitFor({ state: "detached" });
+    },
+    geometry: [".banner", ".banner > *", ".cm-line", ".res"],
+  },
+  {
+    // The feed has been switched off and no key is saved: there is no source at all.
+    id: "stock-feed-off",
+    params: { platform: "windows" },
+    setup: async (page) => {
+      await openSettings("Live data")(page);
+      await page.getByRole("switch", { name: "Use Yahoo Finance’s public feed" }).click();
+      await page.keyboard.press("Escape");
+      await openSheet("Trip to Lisbon")(page);
       await page.locator(".banner").waitFor();
     },
     geometry: [".banner", ".banner > *", ".cm-line", ".res"],

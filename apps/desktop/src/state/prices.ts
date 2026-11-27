@@ -59,6 +59,14 @@ async function fetchNow(keys: string[], force: boolean) {
 }
 
 let loading = 0;
+/** For each share or index, how many refreshes in a row left its price out of date or missing. */
+const misses = new Map<string, number>();
+/**
+ * The source for shares and indices has failed for the same price more than once running. One
+ * miss is a blip and is shown only as an out-of-date marker; a second is worth telling the
+ * user about.
+ */
+export const marketTrouble = signal(false);
 /**
  * Whether the last request of each kind failed to reach its source. Exchange rates decide
  * whether the app calls itself offline: a stock source that is down on its own is not "offline".
@@ -83,6 +91,16 @@ async function fetchBatch(keys: string[], force: boolean, kind: "rates" | "marke
     apply(batch.quotes);
     unreachable[kind] = batch.offline;
     if (!batch.offline) updated = Date.now();
+    if (kind === "market") {
+      for (const key of keys) {
+        const quote = batch.quotes[key];
+        const missed =
+          !quote || ("error" in quote ? quote.error === "unavailable" : quote.stale === true);
+        if (missed) misses.set(key, (misses.get(key) ?? 0) + 1);
+        else misses.delete(key);
+      }
+      marketTrouble.value = [...misses.values()].some((count) => count >= 2);
+    }
   } catch {
     // The shell could not be reached at all: leave what we have and say so.
     const missing: Record<string, QuoteState> = {};
@@ -103,7 +121,8 @@ export function requestQuotes(keys: string[]) {
   if (queued.size === 0 || flushTimer) return;
   flushTimer = setTimeout(() => {
     flushTimer = undefined;
-    const batch = [...queued];
+    // Anything another request picked up in the meantime is already on its way.
+    const batch = [...queued].filter((key) => !inflight.has(key));
     queued.clear();
     void fetchNow(batch, false);
   }, 30);
@@ -122,13 +141,27 @@ export function refreshQuotes(force = false) {
   return fetchNow([...watched], force);
 }
 
-/** The choice of stock source changed: ask again for everything that had no source or failed. */
+/**
+ * The choice of stock source changed: ask again for every share and index on the sheet. A
+ * source that was switched off must stop showing prices at once, and one that was switched on
+ * must start.
+ */
 export function retryMarketQuotes() {
-  const retry = [...watched].filter((key) => {
-    const q = quotes.get(key);
-    return isMarket(key) && (!q || "error" in q || q.stale);
-  });
-  return fetchNow(retry, true);
+  misses.clear();
+  marketTrouble.value = false;
+  // Forget every "no price" answer too. A line stops at the first price it cannot get, so the
+  // prices after it were never asked for; once forgotten, each is asked for as its line is
+  // calculated again.
+  let forgot = false;
+  for (const [key, state] of quotes) {
+    if (!state || !isMarket(key) || !("error" in state)) continue;
+    quotes.delete(key);
+    versions.set(key, ++counter);
+    asked.delete(key);
+    forgot = true;
+  }
+  if (forgot) pricesTick.value++;
+  return fetchNow([...watched].filter(isMarket), true);
 }
 
 /** Show what was cached on disk straight away; a refresh follows once a sheet asks for quotes. */
