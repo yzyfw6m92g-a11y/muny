@@ -1,0 +1,38 @@
+{
+  "name": "numy-workspace",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "sync": "node scripts/sync-app-config.mjs",
+    "dev": "npm run sync && npm run dev -w @numy/desktop",
+    "dev:web": "npm run dev:web -w @numy/desktop",
+    "tauri": "npm run sync && npm run tauri -w @numy/desktop --",
+    "build:web": "npm run build -w @numy/desktop",
+    "test": "npm run test -w @numy/engine && npm run test -w @numy/desktop",
+    "test:engine": "npm run test -w @numy/engine",
+    "test:visual": "npm run test:visual -w @numy/desktop",
+    "bench": "npm run bench -w @numy/engine",
+    "typecheck": "npm run typecheck -w @numy/engine && npm run typecheck -w @numy/desktop",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "icons": "node scripts/gen-brand.mjs",
+    "check": "npm run sync -- --check && npm run format:check && npm run lint && npm run typecheck && npm run test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "eslint": "^10.15.0",
+    "prettier": "^3.10.1",
+    "sharp": "^0.35.5",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
+  }
+}

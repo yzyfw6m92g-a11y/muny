@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="Numy logo: an equals sign">
+  <!-- Master artwork. Every icon, favicon and installer image is derived from this file by
+       scripts/gen-brand.mjs, which reads the colours and proportions below and pixel-snaps
+       them for each output size. An equals sign on a single-colour tile, and nothing else. -->
+  <rect id="tile" x="0" y="0" width="1024" height="1024" rx="230" fill="#6D56EF"/>
+  <rect id="bar-top" x="256" y="320" width="512" height="128" rx="64" fill="#FFFFFF"/>
+  <rect id="bar-bottom" x="256" y="576" width="512" height="128" rx="64" fill="#FFFFFF"/>
+</svg>

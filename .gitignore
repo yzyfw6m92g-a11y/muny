@@ -1,0 +1,31 @@
+# dependencies and build output
+node_modules/
+dist/
+target/
+*.tsbuildinfo
+.vite/
+
+# tauri generated
+apps/desktop/src-tauri/gen/
+
+# tests
+test-results/
+playwright-report/
+apps/desktop/tests/visual/__out__/
+coverage/
+
+# secrets — never commit keys
+.env
+.env.*
+*.key
+*.key.pub
+*.pem
+*.p12
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log

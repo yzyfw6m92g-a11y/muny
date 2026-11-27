@@ -1,0 +1,16 @@
+node_modules
+dist
+target
+gen
+test-results
+playwright-report
+__out__
+package-lock.json
+Cargo.lock
+*.svg
+docs/BUILD_BRIEF.md
+packages/engine/test/golden.txt
+apps/desktop/src-tauri/tauri.conf.json
+apps/desktop/src/data/*.json
+apps/desktop/src-tauri/data/*.json
+apps/desktop/tests/fixtures/*.json
