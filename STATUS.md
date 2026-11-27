@@ -197,14 +197,29 @@ What failed and why, so that nobody has to read old logs:
 
 ## Resume here
 
+Stopped here on 2026-11-27 because the user's usage limit was reached. Everything is committed
+and pushed; nothing is half-done on disk.
+
+Rehearsals of the release workflow (`gh workflow run release.yml`, which builds and tests but
+does not publish): run 45992610093 passed on both systems — a universal macOS disk image
+(8.4 MB, `x86_64 arm64`, ad-hoc signed, signature key matches the app's public key) and a
+Windows installer (3.5 MB), each release build passing `scripts/e2e.mjs`. The Dock icon and
+menu-bar icon of that release build are in `docs/evidence/ci-macos-release-app-and-dock.png`.
+Run 45994404342 was started afterwards to try two additions (a styled disk-image window on CI
+via `TAURI_BUNDLER_DMG_IGNORE_CI`, and photographs of the installers); its result has not been
+read. If its macOS build failed or hung, remove that variable from `release.yml`.
+
 Next steps, in order:
 
-1. Rehearse the release without publishing: `gh workflow run release.yml`, then read the two
-   build jobs (universal macOS disk image, Windows installer, the end-to-end run on each).
+1. Read run 45994404342 (`gh run view 45994404342`); fix `release.yml` if needed.
 2. Tag `v1.0.0` (`git tag v1.0.0 && git push origin v1.0.0`) and check the published release.
 3. Milestone 11: download the disk image as a user would, install to `/Applications`, launch,
-   run the acceptance sheet; then bump `app.config.json` to 1.0.1 (`npm run sync`), add a
-   CHANGELOG section, tag `v1.0.1`, and confirm that the installed 1.0.0 updates itself.
+   run the acceptance sheet (`node scripts/e2e.mjs --app /Applications/Numy.app`); then bump
+   `app.config.json` to 1.0.1 (`npm run sync`), add a CHANGELOG section, tag `v1.0.1`, and
+   confirm the installed 1.0.0 updates itself
+   (`node scripts/selftest.mjs --app /Applications/Numy.app --plan apps/desktop/tests/selftest/update.json --updates`,
+   then `gh workflow run update-check.yml` for both systems).
+4. Tick the remaining boxes with evidence and write the final report (§14 of the brief).
 
 Useful commands: `npm run check` (format, lint, types, unit tests), `npm run test:visual`
 (86 checks in WebKit and Chromium), `cargo clippy --all-targets -- -D warnings && cargo test` in
