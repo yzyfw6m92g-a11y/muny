@@ -19,7 +19,11 @@ env:
 jobs:
   macos:
     name: macOS disk image (universal)
-    runs-on: macos-latest
+    # An Intel runner: GitHub's Apple-silicon runners were twice unavailable for 15 minutes
+    # running when 1.0.0 was first tagged. It builds both halves of the universal app all the
+    # same, and the end-to-end run then exercises the Intel half (the Apple-silicon half is
+    # checked when the downloaded release is installed on an Apple-silicon Mac).
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
