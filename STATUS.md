@@ -107,7 +107,7 @@ false` on both systems); and on Windows a real press of the global shortcut open
 - [ ] Every line of the §1 sheet gives the right result in the installed app.
 - [x] Golden corpus (300+ cases) passes in CI on macOS and Windows.
       _Evidence: run 45980340059 — "Tests (macos-latest)" and "Tests (windows-latest)" green;
-      `packages/engine/test/golden.txt` now holds about 810 cases (757 engine tests in all)._
+      `packages/engine/test/golden.txt` now holds more than 800 cases (775 engine tests in all)._
 - [x] FX, crypto, a stock and an index each resolve with no API key; going offline shows cached
       values marked stale; hover shows source and time.
       _Evidence: milestone 6 (a), (b) and (d): all four kinds resolve on a fresh profile with no
@@ -203,6 +203,10 @@ The release workflow has been rehearsed (`gh workflow run release.yml` builds an
 installers without publishing): run 45992610093 passed on both systems; run 45994404342 passed on
 Windows and caught the close-to-tray bug on macOS (see CI history).
 
+The updater itself has been rehearsed too: a locally built 1.0.0 found a trial 1.0.1 on a
+temporary pre-release (since deleted), checked its signature, installed it and came back up as
+1.0.1 (`docs/evidence/m10-update-rehearsal.txt`).
+
 Next steps, in order:
 
 1. Push, wait for CI to be green on the tip of `main`, and rehearse the release once more.
@@ -216,7 +220,7 @@ Next steps, in order:
 4. Tick the remaining boxes with evidence and write the final report (§14 of the brief).
 
 Useful commands: `npm run check` (format, lint, types, unit tests), `npm run test:visual`
-(86 checks in WebKit and Chromium), `cargo clippy --all-targets -- -D warnings && cargo test` in
+(124 checks in WebKit and Chromium), `cargo clippy --all-targets -- -D warnings && cargo test` in
 `apps/desktop/src-tauri`, `npm run tauri -- build --debug --no-bundle`, then
 `node scripts/selftest.mjs --app apps/desktop/src-tauri/target/debug/numy [--plan apps/desktop/tests/selftest/shell.json]`.
 

@@ -298,18 +298,32 @@ pub async fn update_check(app: AppHandle) -> CmdResult<Option<UpdateInfo>> {
     if crate::selftest::dir().is_some() && std::env::var_os("APP_SELFTEST_UPDATES").is_none() {
         return Ok(None);
     }
-    let found = app
-        .updater()
-        .map_err(|e| e.to_string())?
-        .check()
-        .await
-        .map_err(|e| e.to_string())?;
+    let updater = match rehearsal_endpoint() {
+        // A rehearsal: the same updater, the same signature check, another place to look.
+        Some(url) => app
+            .updater_builder()
+            .endpoints(vec![url])
+            .map_err(|e| e.to_string())?
+            .build(),
+        None => app.updater(),
+    }
+    .map_err(|e| e.to_string())?;
+    let found = updater.check().await.map_err(|e| e.to_string())?;
     let info = found.as_ref().map(|u| UpdateInfo {
         version: u.version.clone(),
         notes: u.body.clone().unwrap_or_default(),
     });
     *app.state::<AppState>().update.lock().unwrap() = found;
     Ok(info)
+}
+
+/// In self-test mode only, updates can be looked for somewhere other than the published
+/// releases, so that updating can be rehearsed before a version is released. Whatever is found
+/// there must still carry a signature made with the app's own key.
+fn rehearsal_endpoint() -> Option<tauri::Url> {
+    crate::selftest::dir()?;
+    let url = std::env::var("APP_SELFTEST_UPDATE_URL").ok()?;
+    tauri::Url::parse(url.trim()).ok()
 }
 
 /// Download the update found by `update_check`, verify its signature and install it. The new

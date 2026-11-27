@@ -115,13 +115,13 @@ Everything works the moment you install Numy, with no account and no key.
 know what that is. The feed is unofficial: Yahoo does not document it, its terms do not permit
 automated access without permission, prices may be delayed, and it can stop working without
 notice. Numy asks it as little as it can — once a minute at most, less when a market is closed —
-and when it does not answer you see the last saved price, marked as out of date. If it keeps
-failing, Numy suggests the dependable alternative:
+and when it does not answer you see the last saved price, marked as out of date.
 
-- add a free API key from [Finnhub](https://finnhub.io), [Twelve Data](https://twelvedata.com) or
-  [Alpha Vantage](https://www.alphavantage.co) in Settings → Live data. A key is stored in your
-  system keychain and is always used first.
-- You can switch the Yahoo feed off in the same place.
+If it keeps failing, Numy suggests the dependable alternative: a free API key from
+[Finnhub](https://finnhub.io), [Twelve Data](https://twelvedata.com) or
+[Alpha Vantage](https://www.alphavantage.co), added in Settings → Live data. A key is stored in
+your system keychain and is always used first. You can switch the Yahoo feed off in the same
+place.
 
 Every live value carries a small dot. Hover over it for the source, the time of the price and
 whether the market is open. Prices refresh every minute while the window is in front (you can
@@ -226,7 +226,7 @@ node scripts/e2e.mjs --app apps/desktop/src-tauri/target/debug/numy   # the real
 
 ## How it is tested
 
-- **About 810 golden cases** (`packages/engine/test/golden.txt`), one `expression → result` per
+- **More than 800 golden cases** (`packages/engine/test/golden.txt`), one `expression → result` per
   line, run on macOS and Windows on every change.
 - **The two web engines are compared.** macOS shows Numy with WebKit and Windows with Chromium,
   so every key screen is rendered in both and must match within a pixel in layout.

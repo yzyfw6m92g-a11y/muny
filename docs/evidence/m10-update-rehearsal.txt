@@ -1,0 +1,25 @@
+Auto-update rehearsed before the first release (macOS, release builds, 2026-11-27)
+=================================================================================
+
+Two release builds were made on this Mac from the same source: version 1.0.0 (the app) and a
+trial 1.0.1 (the update archive, signed with the real updater key). The archive and a
+latest.json describing it were put on a temporary GitHub pre-release, because the updater only
+talks HTTPS. The 1.0.0 app was then run in self-test mode, told to look there
+(APP_SELFTEST_UPDATE_URL, honoured in self-test mode only), with the plan
+apps/desktop/tests/selftest/update.json. The pre-release and its tag were deleted afterwards.
+
+What the 1.0.0 app reported:
+{
+  "running": "1.0.0",
+  "found": "1.0.1",
+  "installed": true
+}
+
+Version in the app bundle before:  1.0.0
+Version in the app bundle after:   1.0.1
+codesign --verify --deep --strict: passes
+Started again, the app reports version 1.0.1 and calculates the acceptance sheet.
+
+This shows the updater inside 1.0.0 works: it finds a newer version, checks its signature against
+the public key built into the app, replaces the app and runs. The real thing — the published
+1.0.0 updating to the published 1.0.1 — is checked again after both are released.
