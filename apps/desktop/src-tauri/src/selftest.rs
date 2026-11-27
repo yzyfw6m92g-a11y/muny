@@ -206,6 +206,18 @@ pub async fn selftest_quick(
     }))
 }
 
+/// Run a PowerShell script without a console window of its own: in a release build one would
+/// open in front of the very window being photographed.
+#[cfg(target_os = "windows")]
+fn quiet_powershell(script: &str) -> std::io::Result<std::process::ExitStatus> {
+    use std::os::windows::process::CommandExt as _;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    std::process::Command::new("powershell")
+        .args(["-NoProfile", "-NonInteractive", "-Command", script])
+        .creation_flags(CREATE_NO_WINDOW)
+        .status()
+}
+
 /// Photograph the whole screen, where the system allows it (CI runners do; a Mac that has not
 /// granted Screen Recording does not). Returns whether a picture was written.
 #[tauri::command]
@@ -228,9 +240,7 @@ pub async fn selftest_screen(name: String) -> Result<bool, String> {
              $bmp.Save('{}', [System.Drawing.Imaging.ImageFormat]::Png)",
             target.replace('\'', "''")
         );
-        std::process::Command::new("powershell")
-            .args(["-NoProfile", "-NonInteractive", "-Command", &script])
-            .status()
+        quiet_powershell(&script)
     };
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     let status: std::io::Result<std::process::ExitStatus> =
@@ -257,9 +267,7 @@ pub async fn selftest_press(keys: String) -> Result<bool, String> {
             "Add-Type -AssemblyName System.Windows.Forms; \
              [System.Windows.Forms.SendKeys]::SendWait('{keys}')"
         );
-        let ok = std::process::Command::new("powershell")
-            .args(["-NoProfile", "-NonInteractive", "-Command", &script])
-            .status()
+        let ok = quiet_powershell(&script)
             .map(|s| s.success())
             .unwrap_or(false);
         Ok(ok)

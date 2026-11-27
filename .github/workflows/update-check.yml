@@ -1,0 +1,115 @@
+name: Update check
+
+# Proves that an installed copy updates itself: install one published version the way a user
+# would, let the app look for an update and install it, and confirm that the newer version is
+# what is installed afterwards. Run by hand once a new version has been published.
+
+on:
+  workflow_dispatch:
+    inputs:
+      from:
+        description: Version to install first
+        required: true
+        default: "1.0.0"
+      to:
+        description: Version the app should update itself to
+        required: true
+        default: "1.0.1"
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: macOS updates itself
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FROM: ${{ inputs.from }}
+      TO: ${{ inputs.to }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install the older version from its disk image
+        run: |
+          gh release download "v$FROM" --repo "$GITHUB_REPOSITORY" --pattern "Numy_macOS_universal.dmg" --dir dl
+          hdiutil attach dl/Numy_macOS_universal.dmg -nobrowse -readonly -mountpoint /Volumes/NumyInstall
+          ls -la /Volumes/NumyInstall
+          cp -R /Volumes/NumyInstall/Numy.app /Applications/
+          hdiutil detach /Volumes/NumyInstall
+          installed=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" /Applications/Numy.app/Contents/Info.plist)
+          echo "Installed: $installed"
+          test "$installed" = "$FROM"
+      - name: Let the app find and install the update
+        run: |
+          node scripts/selftest.mjs --app /Applications/Numy.app \
+            --plan apps/desktop/tests/selftest/update.json --out update --updates --timeout 240
+          cat update/out/update.json
+      - name: The newer version is now installed, and runs
+        run: |
+          installed=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" /Applications/Numy.app/Contents/Info.plist)
+          echo "Installed after the update: $installed"
+          test "$installed" = "$TO"
+          node scripts/selftest.mjs --app /Applications/Numy.app --out after --timeout 150
+          node -e '
+            const r = require("./after/out/results.json");
+            console.log("Running:", r.app.version);
+            if (r.app.version !== process.env.TO) process.exit(1);
+          '
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: update-check-macos
+          path: |
+            update/out
+            after/out
+
+  windows:
+    name: Windows updates itself
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FROM: ${{ inputs.from }}
+      TO: ${{ inputs.to }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install the older version with its installer
+        shell: pwsh
+        run: |
+          gh release download "v$env:FROM" --repo "$env:GITHUB_REPOSITORY" --pattern "Numy_Windows_x64-setup.exe" --dir dl
+          Start-Process -FilePath "dl\Numy_Windows_x64-setup.exe" -ArgumentList "/S" -Wait
+          $exe = Join-Path $env:LOCALAPPDATA "Numy\numy.exe"
+          if (-not (Test-Path $exe)) { throw "Not installed at $exe" }
+          $version = (Get-Item $exe).VersionInfo.ProductVersion
+          Write-Host "Installed: $version"
+          if (-not $version.StartsWith($env:FROM)) { throw "Expected $env:FROM" }
+      - name: Let the app find and install the update
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:LOCALAPPDATA "Numy\numy.exe"
+          # The installer takes over and ends the app, so its exit code is not the test.
+          node scripts/selftest.mjs --app "$exe" --plan apps/desktop/tests/selftest/update.json --out update --updates --timeout 240
+          if (Test-Path update\out\update.json) { Get-Content update\out\update.json }
+          $global:LASTEXITCODE = 0
+      - name: The newer version is now installed
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:LOCALAPPDATA "Numy\numy.exe"
+          $version = ""
+          foreach ($try in 1..60) {
+            if (Test-Path $exe) { $version = (Get-Item $exe).VersionInfo.ProductVersion }
+            if ($version.StartsWith($env:TO)) { break }
+            Start-Sleep -Seconds 5
+          }
+          Write-Host "Installed after the update: $version"
+          if (-not $version.StartsWith($env:TO)) { throw "Expected $env:TO" }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: update-check-windows
+          path: update/out
