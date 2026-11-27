@@ -55,7 +55,7 @@ jobs:
 
   visual:
     name: Visual parity (WebKit vs Chromium)
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -81,7 +81,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        # Intel: GitHub's Apple-silicon runners kept leaving these jobs unstarted. The Apple-silicon
+        # build is exercised by running scripts/e2e.mjs on the installed release on an M-series Mac.
+        os: [macos-26-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7

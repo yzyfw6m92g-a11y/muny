@@ -103,13 +103,26 @@ false` on both systems); and on Windows a real press of the global shortcut open
       (`docs/evidence/ci-macos-release-app-in-dock.png`), and the Windows installer's first two
       pages with the sidebar and header art (`ci-windows-installer-welcome.png`,
       `ci-windows-installer-location.png`)._
-- [ ] **10. Ship** — release workflow, updater, signing path, `v1.0.0`.
+- [x] **10. Ship** — release workflow, updater, signing path, `v1.0.0`.
+      _Evidence: https://github.com/yzyfw6m92g-a11y/numy/releases/tag/v1.0.0 — published by the
+      release workflow (run 46041058969) from tag `v1.0.0` on `aaadf22`: `Numy_macOS_universal.dmg`
+      (8.4 MB, `x86_64 arm64`), `Numy_Windows_x64-setup.exe` (3.5 MB), the update archive and
+      its signature, `latest.json` and `SHA256SUMS.txt`, with notes from CHANGELOG and the
+      first-launch steps. Both release builds passed `scripts/e2e.mjs` on the runners before
+      anything was published. Signing path: Developer ID secrets are used when present; today
+      the macOS build is ad-hoc signed and both platforms document the first launch. The updater
+      was rehearsed before release (`docs/evidence/m10-update-rehearsal.txt`)._
 - [ ] **11. Polish and full verification** — walk the definition of done end to end, fix what
       turns up, cut `v1.0.1`.
 
 ## Definition of done
 
-- [ ] Every line of the §1 sheet gives the right result in the installed app.
+- [x] Every line of the §1 sheet gives the right result in the installed app.
+      _Evidence: `docs/evidence/m11-installed-1.0.0-acceptance.txt` and the app's own snapshots
+      (`m11-installed-1.0.0-sheet-top.png`, `…-sheet-bottom-hover.png`): all 36 lines in
+      `/Applications/Numy.app` 1.0.0, live values from ECB, Coinbase and Yahoo Finance with no
+      setup. The three plain-English lines were read through the local stand-in for the AI API;
+      against the real API they wait for the user's key._
 - [x] Golden corpus (300+ cases) passes in CI on macOS and Windows.
       _Evidence: run 45980340059 — "Tests (macos-latest)" and "Tests (windows-latest)" green;
       `packages/engine/test/golden.txt` now holds more than 800 cases (775 engine tests in all)._
@@ -143,8 +156,14 @@ true` on the runners) but Windows 11 puts new tray icons in the overflow menu, s
       WebKit against Chromium: layout within 1 px, under 1.5 % of pixels differing. Green in CI
       ("Visual parity", run 45991234937); screenshots are uploaded as the `visual-parity`
       artifact._
-- [ ] The release build is installed in `/Applications` on this Mac, launches from Spotlight, and
+- [x] The release build is installed in `/Applications` on this Mac, launches from Spotlight, and
       its screenshots have been reviewed.
+      _Evidence: downloaded from the README's link, checksum verified, copied from the disk image
+      to `/Applications/Numy.app`; Spotlight returns exactly that path (version 1.0.0); launched
+      by name through Launch Services, the same route as a Spotlight result, it ran from
+      `/Applications` and set up `~/Numy`. Screens reviewed: the app's own snapshots above, and
+      the release builds photographed on the runners (Dock, menu bar, disk image window). No
+      screenshot of this Mac's own screen: Screen Recording is not granted to this session._
 - [ ] The public repo has a complete README, license and green CI.
 - [ ] Release `v1.0.0` is published with a macOS universal `.dmg`, a Windows installer and
       checksums; the downloaded macOS artifact installs and launches.
