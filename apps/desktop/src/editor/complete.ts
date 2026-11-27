@@ -1,12 +1,8 @@
 import type { Completion, CompletionContext, CompletionResult } from "@codemirror/autocomplete";
 import { currencyCatalog, FUNCTIONS, INDICES, unitCatalog, type SheetSymbol } from "@numy/engine";
+import { tickerCandidates } from "../state/tickers";
 
 // Autocomplete for variables, functions, units, currencies and market symbols.
-
-export interface TickerEntry {
-  symbol: string;
-  name: string;
-}
 
 const KEYWORDS: [string, string][] = [
   ["sum", "total of the block above"],
@@ -83,15 +79,13 @@ function staticCompletions(): Completion[] {
   return out;
 }
 
-let tickers: Completion[] = [];
-
-/** Provide the stock list (symbol and company name) once it has loaded. */
-export function setTickers(entries: TickerEntry[]) {
-  tickers = [];
-  for (const { symbol, name } of entries) {
-    tickers.push({ label: symbol, type: "ticker", detail: name, boost: -1 });
+/** Tickers and company names that could match what was typed. */
+function tickerCompletions(typed: string): Completion[] {
+  const out: Completion[] = [];
+  for (const [symbol, name] of tickerCandidates(typed)) {
+    out.push({ label: symbol, type: "ticker", detail: name, boost: -1 });
     // Company names resolve to tickers: typing "nvid…" offers NVDA.
-    tickers.push({
+    out.push({
       label: name,
       displayLabel: symbol,
       apply: symbol,
@@ -100,6 +94,7 @@ export function setTickers(entries: TickerEntry[]) {
       boost: -2,
     });
   }
+  return out;
 }
 
 export function completionSource(symbols: () => SheetSymbol[]) {
@@ -129,7 +124,11 @@ export function completionSource(symbols: () => SheetSymbol[]) {
     );
     return {
       from,
-      options: [...own, ...staticCompletions(), ...tickers],
+      options: [
+        ...own,
+        ...staticCompletions(),
+        ...tickerCompletions(word.text.slice(from - word.from)),
+      ],
       validFor: /^[\p{L}\p{N}_& ]*$/u,
     };
   };

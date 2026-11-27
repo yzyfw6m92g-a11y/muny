@@ -93,7 +93,7 @@ export class Sheet {
   }
 
   evaluateLines(lines: string[], env: EvalEnv): SheetResult {
-    const settingsKey = JSON.stringify(env.settings) + env.timeZone;
+    const settingsKey = `${JSON.stringify(env.settings)}${env.timeZone}#${env.epoch ?? 0}`;
     if (settingsKey !== this.settingsKey) {
       this.cache.clear();
       this.byIndex = [];
@@ -265,6 +265,7 @@ export class Sheet {
     const deps: Deps = { names: new Map(), live: new Map(), group: group?.text };
     const live = new Map<string, Quote>();
     let derived = false;
+    let needsSource = false;
     const versionOf = (name: string) => scope.get(name)?.version ?? 0;
     const kind = (name: string) => {
       deps.names.set(name, versionOf(name));
@@ -321,9 +322,12 @@ export class Sheet {
           const err = new CalcError(
             q.error === "not_found"
               ? `No price found for ${symbol}`
-              : `No price for ${symbol} yet — offline?`,
+              : q.error === "no_source"
+                ? "Stock and index prices need a data source — choose one in Settings"
+                : `No price for ${symbol} yet — offline?`,
           );
           err.notFound = q.error === "not_found";
+          if (q.error === "no_source") needsSource = true;
           throw err;
         }
         live.set(key, q);
@@ -424,11 +428,18 @@ export class Sheet {
         result = { kind: "pending", message: "Waiting for live prices…", spans };
         if (defName) def = { name: defName, entry: { kind: "bad", pending }, version: 0 };
       } else if (err instanceof CalcError) {
-        // A lone capitalised word that no market knows is just a word.
-        const loneWord = stmt.s === "expr" && stmt.e.k === "live" && err.notFound;
-        result = loneWord
+        // A lone word in capitals is only a ticker if a market knows it: `TODO` is just a word.
+        // (`$TODO` says "ticker" outright and is always answered.)
+        const bare =
+          stmt.s === "expr" && stmt.e.k === "live" && stmt.e.kind === "stock" && !stmt.e.explicit
+            ? stmt.e.symbol
+            : undefined;
+        const justAWord =
+          bare !== undefined &&
+          (err.notFound || (needsSource && env.isKnownTicker?.(bare) === false));
+        result = justAWord
           ? { kind: "empty", spans }
-          : { kind: "error", message: err.message, spans };
+          : { kind: "error", message: err.message, spans, ...(needsSource ? { needsSource } : {}) };
         if (defName)
           def = { name: defName, entry: { kind: "bad", message: err.message }, version: 0 };
       } else throw err;

@@ -1,6 +1,7 @@
 import { signal } from "@preact/signals";
 import type { PriceBook, QuoteState } from "@numy/engine";
 import { backend } from "../backend";
+import { settings } from "./settings";
 
 // The UI's copy of live quotes. The engine reads it synchronously (typing never waits on the
 // network); fetching happens here in the background and bumps `pricesTick` when anything changes.
@@ -43,26 +44,46 @@ const queued = new Set<string>();
 const inflight = new Set<string>();
 let flushTimer: ReturnType<typeof setTimeout> | undefined;
 
+const isMarket = (key: string) => key.startsWith("STOCK:") || key.startsWith("INDEX:");
+
+/**
+ * Fetch quotes. Currency and crypto rates go in one request and share prices in another, so a
+ * slow stock source never holds up an exchange rate.
+ */
 async function fetchNow(keys: string[], force: boolean) {
+  const rates = keys.filter((key) => !isMarket(key));
+  const market = keys.filter(isMarket);
+  await Promise.all([fetchBatch(rates, force), fetchBatch(market, force)]);
+}
+
+let loading = 0;
+
+async function fetchBatch(keys: string[], force: boolean) {
   if (keys.length === 0) return;
   keys.forEach((k) => inflight.add(k));
+  loading++;
   priceStatus.value = { ...priceStatus.value, loading: true };
+  let offline = priceStatus.value.offline;
+  let updated = priceStatus.value.updated;
   try {
-    const batch = await backend.fetchQuotes(keys, force);
+    const s = settings.value;
+    const batch = await backend.fetchQuotes(keys, force, {
+      stockProvider: s.stockProvider,
+      allowUnofficial: s.allowUnofficialStocks,
+    });
     apply(batch.quotes);
-    priceStatus.value = {
-      updated: batch.offline ? priceStatus.value.updated : Date.now(),
-      offline: batch.offline,
-      loading: false,
-    };
+    offline = batch.offline;
+    if (!batch.offline) updated = Date.now();
   } catch {
     // The shell could not be reached at all: leave what we have and say so.
     const missing: Record<string, QuoteState> = {};
     for (const key of keys) if (!quotes.has(key)) missing[key] = { error: "unavailable" };
     apply(missing);
-    priceStatus.value = { ...priceStatus.value, offline: true, loading: false };
+    offline = true;
   } finally {
     keys.forEach((k) => inflight.delete(k));
+    loading--;
+    priceStatus.value = { updated, offline, loading: loading > 0 };
   }
 }
 
@@ -85,6 +106,15 @@ export function watchQuotes(keys: string[]) {
 /** Re-fetch everything the open sheet uses. `force` skips the shell's freshness window. */
 export function refreshQuotes(force = false) {
   return fetchNow([...watched], force);
+}
+
+/** The choice of stock source changed: ask again for everything that had no source or failed. */
+export function retryMarketQuotes() {
+  const retry = [...watched].filter((key) => {
+    const q = quotes.get(key);
+    return isMarket(key) && (!q || "error" in q || q.stale);
+  });
+  return fetchNow(retry, true);
 }
 
 /** Show what was cached on disk straight away; a refresh follows once a sheet asks for quotes. */

@@ -67,12 +67,44 @@ pub async fn selftest_chrome(window: WebviewWindow) -> Result<Value, String> {
     native_chrome(&window)
 }
 
+/// Wait on the Rust side. A web view that is not visible (a locked screen, a CI runner without a
+/// display) throttles its own timers to a crawl, which would stall the plan.
+#[tauri::command]
+pub async fn selftest_sleep(ms: u64) {
+    if dir().is_some() {
+        tokio::time::sleep(std::time::Duration::from_millis(ms.min(60_000))).await;
+    }
+}
+
 #[tauri::command]
 pub fn selftest_exit(app: AppHandle, code: i32) {
     if dir().is_some() {
         app.exit(code);
     }
 }
+
+/// Keep the page alive when nobody can see it. WebKit suspends pages in windows that are covered
+/// or on a locked screen, which would stall a self-test run on an unattended machine.
+#[cfg(target_os = "macos")]
+pub fn keep_page_awake(window: &WebviewWindow) {
+    use objc2::runtime::AnyObject;
+    use objc2::{msg_send, sel};
+    let _ = window.with_webview(|webview| {
+        // SAFETY: the platform web view is an Objective-C object; the selector is only sent
+        // when the web view says it understands it.
+        unsafe {
+            let view = &*(webview.inner() as *const AnyObject);
+            let selector = sel!(_setWindowOcclusionDetectionEnabled:);
+            let responds: bool = msg_send![view, respondsToSelector: selector];
+            if responds {
+                let _: () = msg_send![view, _setWindowOcclusionDetectionEnabled: false];
+            }
+        }
+    });
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn keep_page_awake(_window: &WebviewWindow) {}
 
 #[cfg(target_os = "macos")]
 fn snapshot_png(window: &WebviewWindow) -> Result<Option<Vec<u8>>, String> {

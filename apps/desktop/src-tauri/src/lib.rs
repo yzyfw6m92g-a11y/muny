@@ -1,4 +1,6 @@
 mod docs;
+mod quotes;
+mod secrets;
 mod selftest;
 mod shell;
 
@@ -47,6 +49,9 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     let builder = builder.decorations(false).shadow(true);
 
     let window = builder.build()?;
+    if selftest::dir().is_some() {
+        selftest::keep_page_awake(&window);
+    }
 
     // Should the UI never report in, show the window anyway rather than leave nothing on screen.
     let fallback = window.clone();
@@ -80,6 +85,7 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
         .manage(shell::AppState::default())
+        .manage(quotes::QuoteStore::default())
         .invoke_handler(tauri::generate_handler![
             shell::settings_load,
             shell::settings_save,
@@ -99,10 +105,15 @@ pub fn run() {
             docs::docs_set_pinned,
             docs::docs_search,
             docs::docs_reveal,
+            quotes::quotes_cached,
+            quotes::quotes_fetch,
+            secrets::secret_exists,
+            secrets::secret_set,
             selftest::selftest_plan,
             selftest::selftest_write,
             selftest::selftest_snapshot,
             selftest::selftest_chrome,
+            selftest::selftest_sleep,
             selftest::selftest_exit,
         ])
         .setup(|app| {

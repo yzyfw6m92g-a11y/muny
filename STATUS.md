@@ -5,7 +5,7 @@ This file plus `git log` is the complete state of the build. The spec is
 first unchecked milestone item, build it, verify it the way a user would, commit, push, update
 this file. A box is checked only with evidence beside it.
 
-Last updated: 2026-11-27 (milestones 1–5 done; next: 6 — live prices)
+Last updated: 2026-11-27 (milestones 1–5 done; milestone 6 — live prices — in progress, see _Resume here_)
 
 ## Milestones
 
@@ -34,7 +34,15 @@ Last updated: 2026-11-27 (milestones 1–5 done; next: 6 — live prices)
       quadratic (`x = 2, x = 3`), cubic and quartic, exact fractions (`x = 1/3`), linear systems
       across lines and on one line, numeric with ≈ (`solve cos(x) = x` → `x ≈ 0.7391`), periodic
       equations (six roots nearest zero, poles rejected), `for <var>`, user functions expanded._
-- [ ] **6. Live prices** — providers, cache, staleness UI, settings.
+- [ ] **6. Live prices** — providers, cache, staleness UI, settings. _In progress._
+      Done and verified: Rust price module (`src-tauri/src/quotes.rs`) with on-disk cache, stale
+      fallback, back-off and 17 passing Rust tests against recorded provider responses; keychain
+      module; real debug build resolved `sum in USD` → `$1,761.90`, `100 USD in EUR` → `€91.12`
+      (ECB via Frankfurter) and `1 BTC in USD` (Coinbase) with no key (`scripts/selftest.mjs`).
+      Written but not yet verified: the "choose a stock source" banner, ticker autocomplete
+      (11,708 symbols in `apps/desktop/public/data/tickers.json`), fast-fail for unresponsive
+      stock sources, and the self-test "keep page awake" fix. Not started: Settings → Live data
+      pane (keys, provider, refresh interval), CI step for `cargo test`, offline/stale evidence.
 - [ ] **7. LLM assist.**
 - [ ] **8. App shell** — documents, search, export, keypad, quick entry, tray, shortcuts, settings,
       onboarding sheet.
@@ -91,6 +99,30 @@ Last updated: 2026-11-27 (milestones 1–5 done; next: 6 — live prices)
   OS-level screenshots (Dock, menu bar, window chrome) cannot be taken locally. In-app snapshots
   and CI runner screenshots are used instead; see _Could not verify_.
 
+- **Stock and index prices without a key** — the brief asks for these out of the box, but no
+  keyless source both works and permits it (see Decisions). As built, each user must add a free
+  key or opt in to Yahoo's unofficial feed. Decide whether that is acceptable, or whether the
+  opt-in should be on by default despite Yahoo's terms.
+
+## Resume here
+
+Uncommitted work: none (everything is pushed). Next steps, in order:
+
+1. Rebuild the debug app and run `node scripts/selftest.mjs --app apps/desktop/src-tauri/target/debug/numy --settings '{"allowUnofficialStocks":true}'`.
+   On 2026-11-27 this stalled because the Mac's screen was locked: WebKit suspends pages in
+   windows that cannot be seen. `selftest::keep_page_awake` was added to counter that and has
+   not been run yet. If it still stalls, run self-tests only while the screen is unlocked.
+2. Finish milestone 6: Settings → Live data pane, `cargo test` in CI, offline run showing stale
+   values (add a self-test step that forces a refresh; cached rates younger than their
+   freshness window are correctly served as current).
+3. Then milestones 7–11 as listed above (LLM assist needs the `claude-api` skill loaded first).
+
 ## Could not verify
 
-Nothing yet — updated as the build proceeds.
+- **Yahoo opt-in, end to end in the app.** The endpoint returned AAPL, ^GSPC and SHEL.L correctly
+  at 02:35 (saved as `src-tauri/tests/fixtures/yahoo-*.json` and covered by tests), then started
+  dropping this machine's connections during the TLS handshake after about fifteen requests.
+- **CI on the latest commits.** Runs for `57df3fe` and `a328f78` failed only on the keystroke-speed
+  test (8–11 ms against an 8 ms limit on CI machines); the cause was fixed in `43fda08`
+  (now 0.15 ms). The result of that run and of this commit has not been checked yet.
+- **Keyed stock providers** are tested only against the response shapes in their documentation.

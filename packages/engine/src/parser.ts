@@ -892,7 +892,7 @@ class Parser {
       }
       case "ticker":
         this.next("ticker");
-        return { k: "live", kind: "stock", symbol: t.code! };
+        return { k: "live", kind: "stock", symbol: t.code!, explicit: true };
       case "index":
         if (IDENT.test(t.s) && this.kindOf(t.s) === "var") {
           this.next("variable");

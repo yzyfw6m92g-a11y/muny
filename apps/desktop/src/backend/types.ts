@@ -22,6 +22,13 @@ export interface QuoteBatch {
   offline: boolean;
 }
 
+/** Which sources the shell may use for shares and indices. */
+export interface QuoteOptions {
+  stockProvider: string;
+  /** The user has opted in to Yahoo Finance's unofficial public endpoint. */
+  allowUnofficial: boolean;
+}
+
 export interface TranslateRequest {
   line: string;
   /** Names (never values) of variables and functions in scope. */
@@ -81,7 +88,7 @@ export interface Backend {
   revealDocsFolder(): Promise<void>;
 
   // live prices
-  fetchQuotes(keys: string[], force: boolean): Promise<QuoteBatch>;
+  fetchQuotes(keys: string[], force: boolean, options: QuoteOptions): Promise<QuoteBatch>;
   cachedQuotes(): Promise<Record<string, QuoteState>>;
 
   // secrets live in the OS keychain; the UI can only ask whether one exists

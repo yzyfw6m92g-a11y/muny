@@ -2,7 +2,8 @@
 // Drive a real build of the app in self-test mode and collect what it reports.
 //
 //   node scripts/selftest.mjs --app <path to .app | binary> [--plan <plan.json>] [--out <dir>]
-//                             [--sheet <file.txt>] [--timeout <seconds>] [--keep]
+//                             [--sheet <file.txt>] [--settings <json>] [--offline]
+//                             [--timeout <seconds>]
 //
 // Without --plan, a default plan opens the brief's acceptance sheet (or --sheet), waits for
 // live prices, records every line's result and snapshots the window. Output goes to
@@ -56,6 +57,8 @@ else {
   const sheetFile = arg("sheet", join(root, "apps/desktop/tests/fixtures/brief-sheet.txt"));
   plan = {
     steps: [
+      // --settings '{"allowUnofficialStocks":true}' applies app settings before the sheet opens.
+      ...(arg("settings") ? [{ do: "settings", patch: JSON.parse(arg("settings")) }] : []),
       { do: "sheet", name: "Self-test", text: readFileSync(sheetFile, "utf8") },
       { do: "waitPrices", ms: 25000 },
       { do: "results", file: "results.json" },
@@ -69,7 +72,18 @@ writeFileSync(join(out, "plan.json"), JSON.stringify(plan, null, 2));
 
 const timeout = Number(arg("timeout", "90")) * 1000;
 const child = spawn(binaryOf(appPath), [], {
-  env: { ...process.env, APP_SELFTEST_DIR: out },
+  env: {
+    ...process.env,
+    APP_SELFTEST_DIR: out,
+    // --offline: point every request at a dead local port, as if the network were down.
+    ...(args.includes("--offline")
+      ? {
+          HTTPS_PROXY: "http://127.0.0.1:9",
+          HTTP_PROXY: "http://127.0.0.1:9",
+          ALL_PROXY: "http://127.0.0.1:9",
+        }
+      : {}),
+  },
   stdio: ["ignore", "inherit", "inherit"],
 });
 const timer = setTimeout(() => {

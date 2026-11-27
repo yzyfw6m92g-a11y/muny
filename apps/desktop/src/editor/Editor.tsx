@@ -18,11 +18,13 @@ import { ResultTip } from "../components/ResultTip";
 import { currentDoc, noteEdit, reloadTick, textOf } from "../state/docs";
 import { priceBook, pricesTick, requestQuotes, watchQuotes } from "../state/prices";
 import { settings } from "../state/settings";
+import { isKnownTicker, tickersEpoch } from "../state/tickers";
 import {
   announcement,
   footerTotal,
   hideTooltip,
   liveCount,
+  needsSource,
   showToast,
   showTooltip,
 } from "../state/ui";
@@ -41,6 +43,8 @@ export function environment(): EvalEnv {
     now: Date.now(),
     timeZone: localZone,
     prices: priceBook,
+    isKnownTicker,
+    epoch: tickersEpoch.value,
   };
 }
 
@@ -100,6 +104,7 @@ function afterChange(state: EditorState, resultsChanged: boolean, selectionChang
     if (results.needed.length) requestQuotes(results.needed);
     watchQuotes(results.liveKeys);
     liveCount.value = results.liveKeys.length;
+    needsSource.value = results.lines.reduce((n, l) => n + (l.needsSource ? 1 : 0), 0);
     if (view) for (const listener of resultListeners) listener(results, view);
   }
   if (resultsChanged || selectionChanged) {
@@ -272,6 +277,7 @@ export function Editor() {
         void settings.value.engine;
         void pricesTick.value;
         void clockTick.value;
+        void tickersEpoch.value;
         editor.refresh();
       }),
     ];

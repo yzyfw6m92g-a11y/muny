@@ -11,7 +11,7 @@ export const LLM_MODELS = [
 ] as const;
 
 export const STOCK_PROVIDERS = [
-  { id: "auto", label: "Automatic (no key needed)" },
+  { id: "auto", label: "Automatic" },
   { id: "finnhub", label: "Finnhub (your key)" },
   { id: "twelvedata", label: "Twelve Data (your key)" },
   { id: "alphavantage", label: "Alpha Vantage (your key)" },
@@ -25,6 +25,10 @@ export interface AppSettings {
   /** Seconds between live-price refreshes while the window is focused. 0 turns it off. */
   refreshSeconds: number;
   stockProvider: (typeof STOCK_PROVIDERS)[number]["id"];
+  /** Opt-in: use Yahoo Finance's unofficial public endpoint for shares and indices. */
+  allowUnofficialStocks: boolean;
+  /** The "choose a source for stock prices" prompt was dismissed. */
+  stockPromptDismissed: boolean;
   llmEnabled: boolean;
   llmModel: string;
   quickEntryHotkey: string;
@@ -46,6 +50,8 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   engine: DEFAULT_SETTINGS,
   refreshSeconds: 60,
   stockProvider: "auto",
+  allowUnofficialStocks: false,
+  stockPromptDismissed: false,
   llmEnabled: true,
   llmModel: "claude-opus-5-5",
   quickEntryHotkey: "Alt+Shift+N",
@@ -109,6 +115,8 @@ export function sanitizeSettings(raw: unknown): AppSettings {
       STOCK_PROVIDERS.map((p) => p.id),
       d.stockProvider,
     ),
+    allowUnofficialStocks: bool(r.allowUnofficialStocks, d.allowUnofficialStocks),
+    stockPromptDismissed: bool(r.stockPromptDismissed, d.stockPromptDismissed),
     llmEnabled: bool(r.llmEnabled, d.llmEnabled),
     llmModel: oneOf(r.llmModel, LLM_MODELS.map((m) => m.id) as string[], d.llmModel),
     quickEntryHotkey:

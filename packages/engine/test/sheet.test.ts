@@ -130,6 +130,49 @@ describe("live data on results", () => {
   });
 });
 
+describe("stock prices without a data source", () => {
+  const noSource = (isKnownTicker?: (s: string) => boolean) =>
+    makeEnv(
+      {},
+      {
+        prices: {
+          get: (key) =>
+            key.startsWith("STOCK:") || key.startsWith("INDEX:")
+              ? { error: "no_source" }
+              : FIXTURE_QUOTES[key],
+          version: () => 1,
+        },
+        isKnownTicker,
+      },
+    );
+
+  it("flags lines that need a source, so the app can offer one", () => {
+    const r = evaluateSheet("10 AAPL\n$AAPL\nS&P 500\n100 USD in EUR", noSource());
+    expect(r.lines.slice(0, 3).map((l) => [l.kind, l.needsSource])).toEqual([
+      ["error", true],
+      ["error", true],
+      ["error", true],
+    ]);
+    expect(r.lines[0].message).toContain("data source");
+    // Currencies keep working: they need no choice.
+    expect(r.lines[3].text).toBe("€90.91");
+  });
+
+  it("does not mistake a word in capitals for a ticker", () => {
+    const known = (s: string) => s === "AAPL";
+    const r = evaluateSheet("AAPL\nTODO\n$TODO", noSource(known));
+    expect(r.lines.map((l) => l.kind)).toEqual(["error", "empty", "error"]);
+  });
+
+  it("re-evaluates when the symbol list arrives", () => {
+    const sheet = new Sheet();
+    const before = sheet.evaluateLines(["TODO"], { ...noSource(), epoch: 0 });
+    expect(before.lines[0].kind).toBe("error");
+    const after = sheet.evaluateLines(["TODO"], { ...noSource(() => false), epoch: 1 });
+    expect(after.lines[0].kind).toBe("empty");
+  });
+});
+
 describe("result details", () => {
   it("gives full precision for hover", () => {
     const r = evaluateSheet("1/3\npi\n2^100\n$10/3\n0.1 + 0.2", makeEnv());

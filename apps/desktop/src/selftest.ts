@@ -26,12 +26,17 @@ type Step =
   | { do: "sleep"; ms: number }
   | { do: "exit"; code?: number };
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+// Waiting happens in the shell: a hidden web view throttles its own timers to a crawl.
+const sleep = (ms: number) => invoke<void>("selftest_sleep", { ms });
+/** Wait for a few painted frames — or a moment, if the window is hidden and nothing paints. */
 const frames = (n = 2) =>
-  new Promise<void>((resolve) => {
-    const step = () => (n-- <= 0 ? resolve() : requestAnimationFrame(step));
-    step();
-  });
+  Promise.race([
+    new Promise<void>((resolve) => {
+      const step = () => (n-- <= 0 ? resolve() : requestAnimationFrame(step));
+      step();
+    }),
+    sleep(400),
+  ]);
 
 async function waitFor(done: () => boolean, ms: number) {
   const end = Date.now() + ms;
@@ -79,7 +84,12 @@ function report() {
 }
 
 async function run(steps: Step[]) {
+  const started = Date.now();
+  const log: string[] = [];
   for (const step of steps) {
+    // A running log of the steps, so a run that stalls shows where.
+    log.push(`${((Date.now() - started) / 1000).toFixed(1)}s ${step.do}`);
+    await invoke("selftest_write", { name: "progress.txt", text: log.join("\n") });
     switch (step.do) {
       case "sheet":
         await backend.writeDoc(step.name, step.text);
@@ -149,6 +159,16 @@ async function run(steps: Step[]) {
 export async function runSelfTest() {
   const plan = await invoke<{ steps: Step[] } | null>("selftest_plan").catch(() => null);
   if (!plan?.steps) return;
+  // Anything that goes wrong in the page while under test is written down.
+  const errors: string[] = [];
+  const note = (text: string) => {
+    errors.push(text);
+    void invoke("selftest_write", { name: "page-errors.txt", text: errors.join("\n\n") });
+  };
+  window.addEventListener("error", (e) => note(`${e.message}\n${e.error?.stack ?? ""}`));
+  window.addEventListener("unhandledrejection", (e) =>
+    note(`Unhandled: ${e.reason?.stack ?? e.reason}`),
+  );
   try {
     await run(plan.steps);
   } catch (err) {

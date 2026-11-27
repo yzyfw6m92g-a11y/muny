@@ -40,7 +40,8 @@ export function createTauriBackend(): Backend {
     searchDocs: (query) => invoke<SearchHit[]>("docs_search", { query }),
     revealDocsFolder: () => invoke("docs_reveal"),
 
-    fetchQuotes: (keys, force) => invoke<QuoteBatch>("quotes_fetch", { keys, force }),
+    fetchQuotes: (keys, force, options) =>
+      invoke<QuoteBatch>("quotes_fetch", { keys, force, options }),
     cachedQuotes: () => invoke<Record<string, QuoteState>>("quotes_cached"),
 
     hasSecret: (name) => invoke<boolean>("secret_exists", { name }),

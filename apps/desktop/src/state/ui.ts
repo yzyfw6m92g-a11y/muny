@@ -92,6 +92,9 @@ export const maximized = signal(false);
 /** How many live quotes the open sheet uses (drives the footer's price status). */
 export const liveCount = signal(0);
 
+/** Lines waiting for the user to choose a source for stock prices. */
+export const needsSource = signal(0);
+
 /** Footer summary of the selection or the current block. */
 export interface FooterTotal {
   label: string;

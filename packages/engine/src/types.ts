@@ -129,12 +129,17 @@ export interface Quote {
   ts: number;
   source: string;
   name?: string;
-  market?: "open" | "closed" | "delayed" | "24h";
+  /** `daily` is a once-a-day reference rate (ECB); `24h` trades around the clock. */
+  market?: "open" | "closed" | "delayed" | "24h" | "daily";
   /** True when this is a cached value that could not be refreshed. */
   stale?: boolean;
 }
 
-export type QuoteState = Quote | { error: "not_found" | "unavailable" } | undefined;
+/**
+ * `not_found`: no provider knows the symbol. `unavailable`: it could not be fetched and nothing
+ * is cached. `no_source`: no provider is set up for this kind of symbol (stocks need a choice).
+ */
+export type QuoteState = Quote | { error: "not_found" | "unavailable" | "no_source" } | undefined;
 
 export interface PriceBook {
   get(key: string): QuoteState;
@@ -153,6 +158,13 @@ export interface EvalEnv {
   /** IANA id of the local time zone. */
   timeZone: string;
   prices: PriceBook;
+  /**
+   * Whether a capitalised word is a listed ticker, when the host has a symbol list. Used to
+   * tell a ticker waiting for a data source (`AAPL`) from a plain word in capitals (`TODO`).
+   */
+  isKnownTicker?: (symbol: string) => boolean;
+  /** Bump to make every cached line re-evaluate (for example once the symbol list has loaded). */
+  epoch?: number;
 }
 
 export type HighlightClass =
@@ -212,6 +224,8 @@ export interface LineResult {
   language?: boolean;
   /** The line reads `sum`, `avg` or `prev`, so totals leave it out to avoid double counting. */
   derived?: boolean;
+  /** The line needs a stock or index price and no data source has been chosen yet. */
+  needsSource?: boolean;
   /** Names this line defines. */
   defines?: string;
   /** A quiet hint shown where a result would be (earlier lines of a system of equations). */

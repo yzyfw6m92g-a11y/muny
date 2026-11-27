@@ -30,7 +30,8 @@ export type Node =
   | { k: "call"; fn: string; args: Node[]; user: boolean }
   | { k: "conv"; e: Node; target: ConvTarget }
   | { k: "agg"; fn: "sum" | "avg" | "prev" | "count" }
-  | { k: "live"; kind: "stock" | "index"; symbol: string }
+  /** `explicit` marks the `$AAPL` form, which is a ticker beyond doubt. */
+  | { k: "live"; kind: "stock" | "index"; symbol: string; explicit?: boolean }
   | { k: "date"; y?: number; mo: number; d: number }
   | { k: "time"; h: number; m: number; s: number; zone?: ZoneRef }
   | { k: "now"; kw: "today" | "now" | "tomorrow" | "yesterday" | "time" }

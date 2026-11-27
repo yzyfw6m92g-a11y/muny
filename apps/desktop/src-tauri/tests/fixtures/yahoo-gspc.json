@@ -1,0 +1,72 @@
+{
+  "chart": {
+    "result": [
+      {
+        "meta": {
+          "currency": "USD",
+          "symbol": "^GSPC",
+          "exchangeName": "SNP",
+          "fullExchangeName": "SNP",
+          "instrumentType": "INDEX",
+          "firstTradeDate": -1325583000,
+          "regularMarketTime": 1795642326,
+          "hasPrePostMarketData": false,
+          "gmtoffset": -18000,
+          "timezone": "EST",
+          "exchangeTimezoneName": "America/New_York",
+          "regularMarketPrice": 7182.78,
+          "regularMarketChangePercent": -0.254,
+          "fulldayPrice": 7182.78,
+          "fulldayChange": -18.31,
+          "fulldayChangePercent": -0.254,
+          "fiftyTwoWeekHigh": 7844.52,
+          "fiftyTwoWeekLow": 6316.91,
+          "regularMarketDayHigh": 7199.31,
+          "regularMarketDayLow": 6970.11,
+          "regularMarketVolume": 3465619000,
+          "longName": "S&P 500",
+          "shortName": "S&P 500",
+          "chartPreviousClose": 7201.09,
+          "priceHint": 2,
+          "currentTradingPeriod": {
+            "pre": {
+              "timezone": "EST",
+              "end": 1795789800,
+              "start": 1795770000,
+              "gmtoffset": -18000
+            },
+            "regular": {
+              "timezone": "EST",
+              "end": 1795802400,
+              "start": 1795789800,
+              "gmtoffset": -18000
+            },
+            "post": {
+              "timezone": "EST",
+              "end": 1795827600,
+              "start": 1795802400,
+              "gmtoffset": -18000
+            }
+          },
+          "dataGranularity": "1d",
+          "range": "1d",
+          "validRanges": ["1d", "5d", "1mo", "3mo", "6mo", "1y", "2y", "5y", "10y", "ytd", "max"]
+        },
+        "timestamp": [1795617000],
+        "indicators": {
+          "quote": [
+            {
+              "close": [7182.77978515625],
+              "volume": [5520150000],
+              "open": [7060.330078125],
+              "high": [7199.31005859375],
+              "low": [6970.10986328125]
+            }
+          ],
+          "adjclose": [{ "adjclose": [7182.77978515625] }]
+        }
+      }
+    ],
+    "error": null
+  }
+}

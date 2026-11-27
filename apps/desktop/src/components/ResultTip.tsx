@@ -5,6 +5,7 @@ const MARKET: Record<NonNullable<Quote["market"]>, string> = {
   closed: "market closed",
   delayed: "delayed",
   "24h": "trades around the clock",
+  daily: "daily reference rate",
 };
 
 /** `2 min ago`, `3 h ago`, or a date for anything older than a day. */

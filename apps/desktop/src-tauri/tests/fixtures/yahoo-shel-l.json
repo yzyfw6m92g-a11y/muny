@@ -1,0 +1,62 @@
+{
+  "chart": {
+    "result": [
+      {
+        "meta": {
+          "currency": "GBp",
+          "symbol": "SHEL.L",
+          "exchangeName": "LSE",
+          "fullExchangeName": "LSE",
+          "instrumentType": "EQUITY",
+          "firstTradeDate": 841302000,
+          "regularMarketTime": 1795764000,
+          "hasPrePostMarketData": false,
+          "gmtoffset": 0,
+          "timezone": "GMT",
+          "exchangeTimezoneName": "Europe/London",
+          "regularMarketPrice": 3623.5,
+          "regularMarketChangePercent": 1.913,
+          "fulldayPrice": 3623.5,
+          "fulldayChange": 68.0,
+          "fulldayChangePercent": 1.913,
+          "fiftyTwoWeekHigh": 4110.0,
+          "fiftyTwoWeekLow": 2553.772,
+          "regularMarketDayHigh": 3627.0,
+          "regularMarketDayLow": 3572.0,
+          "regularMarketVolume": 1704,
+          "longName": "Shell plc",
+          "shortName": "SHELL PLC ORD EUR0.07",
+          "chartPreviousClose": 3555.5,
+          "priceHint": 2,
+          "currentTradingPeriod": {
+            "pre": { "timezone": "GMT", "start": 1795763700, "end": 1795766400, "gmtoffset": 0 },
+            "regular": {
+              "timezone": "GMT",
+              "start": 1795766400,
+              "end": 1795797000,
+              "gmtoffset": 0
+            },
+            "post": { "timezone": "GMT", "start": 1795797000, "end": 1795799700, "gmtoffset": 0 }
+          },
+          "dataGranularity": "1d",
+          "range": "1d",
+          "validRanges": ["1d", "5d", "1mo", "3mo", "6mo", "1y", "2y", "5y", "10y", "ytd", "max"]
+        },
+        "timestamp": [1795764000],
+        "indicators": {
+          "quote": [
+            {
+              "volume": [1704],
+              "low": [3572.0],
+              "open": [3582.5],
+              "close": [3623.5],
+              "high": [3627.0]
+            }
+          ],
+          "adjclose": [{ "adjclose": [3623.5] }]
+        }
+      }
+    ],
+    "error": null
+  }
+}

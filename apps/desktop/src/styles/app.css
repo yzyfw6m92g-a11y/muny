@@ -19,7 +19,8 @@
   flex: 1;
   min-width: 0;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto var(--footer-h);
+  /* notices · sheet · keypad · footer */
+  grid-template-rows: auto minmax(0, 1fr) auto var(--footer-h);
 }
 
 /* ── title bar: same height and layout on both platforms ─────────────────────────────────── */
@@ -1159,6 +1160,12 @@
 }
 .banner span {
   flex: 1;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.banner b {
+  color: var(--text);
+  font-weight: var(--weight-medium);
 }
 
 /* ── quick entry window ──────────────────────────────────────────────────────────────────── */

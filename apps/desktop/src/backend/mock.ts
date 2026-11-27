@@ -26,36 +26,36 @@ const quote = (price: number, extra: Partial<Quote> = {}): Quote => ({
 });
 
 const QUOTES: Record<string, QuoteState> = {
-  "FX:EUR": quote(1.0872, { source: "ECB via Frankfurter" }),
-  "FX:GBP": quote(1.2714, { source: "ECB via Frankfurter" }),
-  "FX:JPY": quote(0.006431, { source: "ECB via Frankfurter" }),
-  "FX:CAD": quote(0.7135, { source: "ECB via Frankfurter" }),
-  "FX:CHF": quote(1.1302, { source: "ECB via Frankfurter" }),
-  "FX:INR": quote(0.01186, { source: "ECB via Frankfurter" }),
-  "FX:AUD": quote(0.6502, { source: "ECB via Frankfurter" }),
+  "FX:EUR": quote(1.0872, { source: "ECB via Frankfurter", market: "daily" }),
+  "FX:GBP": quote(1.2714, { source: "ECB via Frankfurter", market: "daily" }),
+  "FX:JPY": quote(0.006431, { source: "ECB via Frankfurter", market: "daily" }),
+  "FX:CAD": quote(0.7135, { source: "ECB via Frankfurter", market: "daily" }),
+  "FX:CHF": quote(1.1302, { source: "ECB via Frankfurter", market: "daily" }),
+  "FX:INR": quote(0.01186, { source: "ECB via Frankfurter", market: "daily" }),
+  "FX:AUD": quote(0.6502, { source: "ECB via Frankfurter", market: "daily" }),
   "CRYPTO:BTC": quote(97214.5, { source: "Coinbase", market: "24h" }),
   "CRYPTO:ETH": quote(3391.2, { source: "Coinbase", market: "24h" }),
   "STOCK:AAPL": quote(231.42, {
     currency: "USD",
     name: "Apple Inc.",
     market: "open",
-    source: "Stooq",
+    source: "Yahoo Finance",
   }),
   "STOCK:MSFT": quote(424.18, {
     currency: "USD",
     name: "Microsoft Corporation",
     market: "open",
-    source: "Stooq",
+    source: "Yahoo Finance",
   }),
   "STOCK:NVDA": quote(141.07, {
     currency: "USD",
     name: "NVIDIA Corporation",
     market: "open",
-    source: "Stooq",
+    source: "Yahoo Finance",
   }),
-  "INDEX:SPX": quote(6012.38, { name: "S&P 500", market: "open", source: "Stooq" }),
-  "INDEX:NDX": quote(21034.7, { name: "Nasdaq 100", market: "open", source: "Stooq" }),
-  "INDEX:FTSE": quote(8312.5, { name: "FTSE 100", market: "closed", source: "Stooq" }),
+  "INDEX:SPX": quote(6012.38, { name: "S&P 500", market: "open", source: "Yahoo Finance" }),
+  "INDEX:NDX": quote(21034.7, { name: "Nasdaq 100", market: "open", source: "Yahoo Finance" }),
+  "INDEX:FTSE": quote(8312.5, { name: "FTSE 100", market: "closed", source: "Yahoo Finance" }),
 };
 
 const TRANSLATIONS: Record<string, { expression: string; note: string }> = {
@@ -137,13 +137,17 @@ export function createMockBackend(): Backend {
     },
     revealDocsFolder: async () => {},
 
-    fetchQuotes: async (keys): Promise<QuoteBatch> => {
+    fetchQuotes: async (keys, _force, options): Promise<QuoteBatch> => {
+      // ?stocks=ask: behave like a fresh install, where shares need a source to be chosen.
+      const ask = params.get("stocks") === "ask" && !options.allowUnofficial;
       const quotes: Record<string, QuoteState> = {};
       for (const key of keys) {
         const hit = QUOTES[key];
-        if (hit && !("error" in hit))
+        const market = key.startsWith("STOCK:") || key.startsWith("INDEX:");
+        if (market && ask) quotes[key] = { error: "no_source" };
+        else if (hit && !("error" in hit)) {
           quotes[key] = offline ? { ...hit, stale: true, ts: now - 5 * 3_600_000 } : hit;
-        else quotes[key] = { error: offline ? "unavailable" : "not_found" };
+        } else quotes[key] = { error: offline ? "unavailable" : "not_found" };
       }
       return { quotes, offline };
     },

@@ -672,6 +672,7 @@ $F → $11.50
 SHEL → £26.00
 100 SHEL in USD → $3,250.00
 ZZZZ →
+$ZZZZ → !No price found for ZZZZ
 10 ZZZZ → !No price found for ZZZZ
 LOAD → (pending)
 10 LOAD + 1 → (pending)
