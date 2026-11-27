@@ -42,6 +42,8 @@ function apply(batch: Record<string, QuoteState>) {
 let watched = new Set<string>();
 const queued = new Set<string>();
 const inflight = new Set<string>();
+/** Keys the shell has been asked about since launch. */
+const asked = new Set<string>();
 let flushTimer: ReturnType<typeof setTimeout> | undefined;
 
 const isMarket = (key: string) => key.startsWith("STOCK:") || key.startsWith("INDEX:");
@@ -60,7 +62,10 @@ let loading = 0;
 
 async function fetchBatch(keys: string[], force: boolean) {
   if (keys.length === 0) return;
-  keys.forEach((k) => inflight.add(k));
+  keys.forEach((k) => {
+    inflight.add(k);
+    asked.add(k);
+  });
   loading++;
   priceStatus.value = { ...priceStatus.value, loading: true };
   let offline = priceStatus.value.offline;
@@ -101,6 +106,10 @@ export function requestQuotes(keys: string[]) {
 
 export function watchQuotes(keys: string[]) {
   watched = new Set(keys);
+  // Quotes saved by an earlier run are on screen at once; bring them up to date on first use
+  // instead of leaving them until the next timed refresh.
+  const unasked = keys.filter((key) => !asked.has(key));
+  if (unasked.length) requestQuotes(unasked);
 }
 
 /** Re-fetch everything the open sheet uses. `force` skips the shell's freshness window. */

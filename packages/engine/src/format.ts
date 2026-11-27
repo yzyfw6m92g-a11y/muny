@@ -109,6 +109,10 @@ function plainNumber(n: Dec, settings: EngineSettings): string {
   return formatNumber(n, settings, { max: settings.decimals });
 }
 
+/** Significant digits shown on hover: 20 for exact arithmetic, fewer for market data. */
+const FULL_DIGITS = 20;
+let fullDigits = FULL_DIGITS;
+
 /** Up to 20 significant digits, for the hover that shows full precision. */
 function fullNumber(n: Dec, settings: EngineSettings): string {
   const x = present(n);
@@ -116,8 +120,10 @@ function fullNumber(n: Dec, settings: EngineSettings): string {
   // Beyond the trusted digits, write the whole mantissa in scientific notation.
   if (x.abs().gte("1e30") || x.abs().lt("1e-9")) return scientific(x, settings, 29);
   const intDigits = x.e + 1;
+  // A shortened figure still keeps a few decimals, however large the amount.
+  const floor = fullDigits < FULL_DIGITS ? 4 : 0;
   return formatNumber(x, settings, {
-    max: Math.min(Math.max(20 - intDigits, 0), 30),
+    max: Math.min(Math.max(fullDigits - intDigits, floor), 30),
     sciFrom: "1e30",
   });
 }
@@ -225,17 +231,26 @@ export interface Formatted {
   full: string;
 }
 
-export function formatValue(v: Value, env: EvalEnv): Formatted {
+/**
+ * `digits` limits the full-precision text. A value worked out from live prices is only as
+ * exact as the quotes behind it, so twenty digits of it would be noise.
+ */
+export function formatValue(v: Value, env: EvalEnv, digits = FULL_DIGITS): Formatted {
   const s = env.settings;
-  switch (v.kind) {
-    case "pct":
-      return { text: `${plainNumber(v.n, s)}%`, full: `${fullNumber(v.n, s)}%` };
-    case "date": {
-      const zone = v.zone?.id ?? env.timeZone;
-      const iso = `${formatIso(toWall(zone, v.t), true)} ${zone}`;
-      return { text: formatDate(v, env), full: iso };
+  fullDigits = digits;
+  try {
+    switch (v.kind) {
+      case "pct":
+        return { text: `${plainNumber(v.n, s)}%`, full: `${fullNumber(v.n, s)}%` };
+      case "date": {
+        const zone = v.zone?.id ?? env.timeZone;
+        const iso = `${formatIso(toWall(zone, v.t), true)} ${zone}`;
+        return { text: formatDate(v, env), full: iso };
+      }
+      case "num":
+        return { text: formatNum(v, s, false), full: formatNum(v, s, true) };
     }
-    case "num":
-      return { text: formatNum(v, s, false), full: formatNum(v, s, true) };
+  } finally {
+    fullDigits = FULL_DIGITS;
   }
 }

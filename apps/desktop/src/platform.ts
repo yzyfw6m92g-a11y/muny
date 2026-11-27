@@ -36,6 +36,14 @@ export function shortcutLabel(combo: string): string {
         return isMac ? "↵" : "Enter";
       case "Backspace":
         return isMac ? "⌫" : "Backspace";
+      case "ArrowUp":
+        return "↑";
+      case "ArrowDown":
+        return "↓";
+      case "Tab":
+        return isMac ? "⇥" : "Tab";
+      case "Esc":
+        return isMac ? "esc" : "Esc";
       default:
         return key.length === 1 ? key.toUpperCase() : key;
     }

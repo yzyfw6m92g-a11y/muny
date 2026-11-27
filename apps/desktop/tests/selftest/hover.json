@@ -1,0 +1,15 @@
+{
+  "steps": [
+    { "do": "settings", "patch": { "allowUnofficialStocks": true } },
+    {
+      "do": "sheet",
+      "name": "Live prices",
+      "text": "100 USD in EUR\n1 BTC in USD\nAAPL\n10 AAPL + 5 MSFT in EUR\nS&P 500\n"
+    },
+    { "do": "waitPrices", "ms": 25000 },
+    { "do": "results", "file": "results.json" },
+    { "do": "hover", "line": 4, "file": "hover.json" },
+    { "do": "snapshot", "file": "hover.png" },
+    { "do": "exit" }
+  ]
+}

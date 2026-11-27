@@ -1,3 +1,4 @@
+mod desktop;
 mod docs;
 mod quotes;
 mod secrets;
@@ -5,7 +6,7 @@ mod selftest;
 mod shell;
 
 use std::time::Duration;
-use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, RunEvent, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 /// Height of the custom title bar drawn by the UI (the `--titlebar-h` design token).
 #[cfg(target_os = "macos")]
@@ -52,15 +53,18 @@ fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
     if selftest::dir().is_some() {
         selftest::keep_page_awake(&window);
     }
+    desktop::handle_main_close(&window);
 
     // Should the UI never report in, show the window anyway rather than leave nothing on screen.
-    let fallback = window.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(4));
-        if !fallback.is_visible().unwrap_or(true) {
-            let _ = fallback.show();
-        }
-    });
+    if !shell::started_hidden() {
+        let fallback = window.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_secs(4));
+            if !fallback.is_visible().unwrap_or(true) {
+                let _ = fallback.show();
+            }
+        });
+    }
     Ok(window)
 }
 
@@ -80,10 +84,33 @@ pub fn show_main_window(app: &AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let testing = selftest::dir().is_some();
+    let mut builder = tauri::Builder::default();
+    // A second launch brings the running app forward instead of starting another copy. A
+    // self-test must be able to run beside the user's own copy, so it skips this.
+    if !testing {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            show_main_window(app);
+        }));
+    }
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec![shell::HIDDEN_FLAG]),
+        ))
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_handler(|app, _shortcut, event| {
+                    if event.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed {
+                        desktop::toggle_quick(app);
+                    }
+                })
+                .build(),
+        )
         .manage(shell::AppState::default())
         .manage(quotes::QuoteStore::default())
         .invoke_handler(tauri::generate_handler![
@@ -95,6 +122,11 @@ pub fn run() {
             shell::window_ready,
             shell::show_main,
             shell::restart_app,
+            desktop::quick_hide,
+            desktop::quick_set_hotkey,
+            desktop::set_launch_at_login,
+            desktop::update_check,
+            desktop::update_install,
             docs::docs_folder,
             docs::docs_choose_folder,
             docs::docs_list,
@@ -114,14 +146,36 @@ pub fn run() {
             selftest::selftest_snapshot,
             selftest::selftest_chrome,
             selftest::selftest_sleep,
+            selftest::selftest_shell,
+            selftest::selftest_quick,
             selftest::selftest_exit,
         ])
-        .setup(|app| {
+        .on_menu_event(|app, event| desktop::on_menu_event(app, event.id().as_ref()))
+        .setup(move |app| {
             let handle = app.handle();
             *handle.state::<shell::AppState>().config.lock().unwrap() = shell::load_config(handle);
+            // A self-test leaves the user's global shortcut alone.
+            desktop::apply_settings(handle, &shell::settings_load(handle.clone()), !testing);
+            #[cfg(target_os = "macos")]
+            desktop::create_app_menu(handle)?;
+            desktop::create_tray(handle)?;
             create_main_window(handle)?;
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running the application");
+        .build(tauri::generate_context!())
+        .expect("error while building the application")
+        .run(|app, event| match event {
+            // macOS: clicking the Dock icon while every window is hidden.
+            #[cfg(target_os = "macos")]
+            RunEvent::Reopen { .. } => show_main_window(app),
+            // Hidden windows are not a reason to quit: the tray icon and the shortcut remain.
+            RunEvent::ExitRequested { api, code, .. } => {
+                if code.is_none() {
+                    api.prevent_exit();
+                }
+            }
+            _ => {
+                let _ = app;
+            }
+        });
 }

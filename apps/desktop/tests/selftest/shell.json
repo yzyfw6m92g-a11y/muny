@@ -1,0 +1,24 @@
+{
+  "steps": [
+    { "do": "sheet", "name": "Shell", "text": "price = $1,200\nprice + 15%\n" },
+    { "do": "waitPrices", "ms": 10000 },
+    { "do": "hotkey", "combo": "Ctrl+Alt+Shift+F9" },
+    { "do": "quick", "text": "2 hours 30 min in minutes", "file": "quick.png" },
+    { "do": "close" },
+    { "do": "shell", "file": "shell.json" },
+    { "do": "panel", "name": "settings", "tab": "general" },
+    { "do": "snapshot", "file": "settings-general.png" },
+    { "do": "panel", "name": "settings", "tab": "data" },
+    { "do": "snapshot", "file": "settings-data.png" },
+    { "do": "panel", "name": "settings", "tab": "ai" },
+    { "do": "snapshot", "file": "settings-ai.png" },
+    { "do": "panel", "name": "shortcuts" },
+    { "do": "snapshot", "file": "shortcuts.png" },
+    { "do": "panel", "name": "about" },
+    { "do": "snapshot", "file": "about.png" },
+    { "do": "panel", "name": null },
+    { "do": "settings", "patch": { "keypadOpen": true } },
+    { "do": "snapshot", "file": "keypad.png" },
+    { "do": "exit" }
+  ]
+}

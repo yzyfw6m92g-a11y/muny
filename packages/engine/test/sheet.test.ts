@@ -113,6 +113,25 @@ describe("live data on results", () => {
     expect(r.lines[1].stale).toBe(false);
   });
 
+  it("passes staleness on to lines that depend on a stale result", () => {
+    const sheet = new Sheet();
+    const src = ["cost = 100 EUR in USD", "prev / 2", "cost * 3", "sum"];
+    const fresh = sheet.evaluateLines(src, makeEnv());
+    expect(fresh.lines.map((l) => l.stale)).toEqual([false, false, false, false]);
+    // The rate can no longer be refreshed: same number, now marked stale.
+    const quotes: Record<string, QuoteState> = {
+      ...FIXTURE_QUOTES,
+      "FX:EUR": { ...(FIXTURE_QUOTES["FX:EUR"] as object), stale: true } as QuoteState,
+    };
+    const offline = makeEnv(
+      {},
+      { prices: { get: (k) => quotes[k], version: (k) => (k === "FX:EUR" ? 2 : 1) } },
+    );
+    const stale = sheet.evaluateLines(src, offline);
+    expect(stale.lines.map((l) => l.text)).toEqual(fresh.lines.map((l) => l.text));
+    expect(stale.lines.map((l) => l.stale)).toEqual([true, true, true, true]);
+  });
+
   it("reports the keys a pending line is waiting for", () => {
     const r = evaluateSheet("10 LOAD in EUR\nsum", makeEnv());
     expect(r.lines[0].kind).toBe("pending");
@@ -183,6 +202,18 @@ describe("result details", () => {
     expect(evaluateSheet("2^69", makeEnv()).lines[0].full).toBe("590,295,810,358,705,651,712");
     expect(r.lines[3].full).toBe("$3.3333333333333333333");
     expect(r.lines[4].full).toBe("0.3");
+  });
+
+  it("shows fewer digits for values worked out from live prices", () => {
+    // A quote is good to a handful of digits; twenty digits of the quotient would be noise.
+    const r = evaluateSheet(
+      "100 USD in EUR\n1 BTC in EUR\n3,000,000,000,000 USD in EUR",
+      makeEnv(),
+    );
+    expect(r.lines[0].full).toBe("€90.90909091");
+    expect(r.lines[1].full).toBe("€86,363.63636");
+    // However large the amount, a few decimals remain.
+    expect(r.lines[2].full).toBe("€2,727,272,727,272.7273");
   });
 
   it("flags prose with numbers or a question as translatable, and nothing else", () => {

@@ -28,6 +28,10 @@ keyring = { version = "3.6.3", features = ["apple-native", "windows-native"] }
 futures = "0.3.34"
 tokio = { version = "1.53.3", features = ["time", "sync"] }
 reqwest = { version = "0.13.3", default-features = false, features = ["native-tls", "gzip", "http2", "system-proxy"] }
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-autostart = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls"] }
 
 # Used by the self-test mode to snapshot the web view and read window-control positions.
 [target.'cfg(target_os = "macos")'.dependencies]

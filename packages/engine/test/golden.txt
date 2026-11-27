@@ -642,6 +642,19 @@ $100 in pounds → £80.00
 10 USD / 2 EUR → 4.55
 $100 in € → €90.91
 100 USD in USD → $100.00
+# a calculation carries on from the converted amount
+120 EUR in USD + 15% → $151.80
+100 EUR in USD * 2 → $220.00
+100 EUR in USD + 10 USD → $120.00
+100 EUR in USD - 10 → $100.00
+100 EUR in USD / 4 → $27.50
+100 EUR in USD plus 5 → $115.00
+100 USD in EUR + 15% in GBP → £92.00
+5 km in m - 2 km → 3,000 m
+10 ft in in + 2 in → 122 in
+1 h in min * 2 + 5 min → 125 min
+# unfinished, like `1 +`: nothing is shown until the line is complete
+100 EUR in USD + →
 @sheet
 flights = $420 * 2 → $840.00
 hotel = 135 EUR * 4 → €540.00

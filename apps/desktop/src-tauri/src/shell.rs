@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::fs;
 use std::path::PathBuf;
+use std::sync::atomic::AtomicBool;
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager, WebviewWindow};
 use tauri_plugin_clipboard_manager::ClipboardExt;
@@ -27,6 +28,17 @@ pub struct Config {
 #[derive(Default)]
 pub struct AppState {
     pub config: Mutex<Config>,
+    /// Closing the main window hides it instead of quitting.
+    pub keep_running: AtomicBool,
+    /// An update that has been found and not yet installed.
+    pub update: Mutex<Option<tauri_plugin_updater::Update>>,
+}
+
+/// Passed by the login item so that the app starts in the menu bar / tray without a window.
+pub const HIDDEN_FLAG: &str = "--hidden";
+
+pub fn started_hidden() -> bool {
+    std::env::args().any(|arg| arg == HIDDEN_FLAG)
 }
 
 /// The product name from the bundle configuration; the single place the name comes from.
@@ -72,7 +84,9 @@ pub fn settings_load(app: AppHandle) -> Value {
 #[tauri::command]
 pub fn settings_save(app: AppHandle, settings: Value) -> CmdResult<()> {
     let text = serde_json::to_string_pretty(&settings).map_err(err)?;
-    write_atomic(&config_dir(&app)?.join("settings.json"), &text)
+    write_atomic(&config_dir(&app)?.join("settings.json"), &text)?;
+    crate::desktop::apply_settings(&app, &settings, false);
+    Ok(())
 }
 
 #[tauri::command]
@@ -128,12 +142,18 @@ pub fn open_external(app: AppHandle, url: String) -> CmdResult<()> {
     app.opener().open_url(url, None::<&str>).map_err(err)
 }
 
-/// The UI has painted its first frame: the window can appear without a flash of empty space.
+/// A window's page has painted its first frame, so it can appear without a flash of nothing.
 #[tauri::command]
 pub fn window_ready(window: WebviewWindow) {
-    if window.label() == "main" {
-        let _ = window.show();
-        let _ = window.set_focus();
+    match window.label() {
+        // Started at login: stay in the menu bar / tray until asked for.
+        "main" if started_hidden() => {}
+        "main" => {
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+        "quick" => crate::desktop::present_quick(&window),
+        _ => {}
     }
 }
 

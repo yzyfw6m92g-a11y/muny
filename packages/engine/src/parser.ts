@@ -405,8 +405,25 @@ class Parser {
         break;
       }
       e = { k: "conv", e, target };
+      // `120 EUR in USD + 15%`: the sum carries on from the converted amount.
+      if (this.operatorAhead()) {
+        this.seed = e;
+        e = this.parseBitOr();
+      }
     }
     return e;
+  }
+
+  /** A converted value waiting to be the left-hand side of the operator that follows it. */
+  private seed: Node | undefined;
+
+  private operatorAhead(): boolean {
+    const t = this.peek();
+    if (t.t === "op") return t.s === "+" || t.s === "-" || t.s === "*" || t.s === "/";
+    if (t.t !== "word" || this.kindOf(t.s)) return false;
+    const lower = t.s.toLowerCase();
+    if (lower === "multiplied" || lower === "divided") return this.isWord("by", 1);
+    return lower === "plus" || lower === "minus" || lower === "times";
   }
 
   private parseTarget(): ConvTarget | undefined {
@@ -584,6 +601,11 @@ class Parser {
   }
 
   private parseUnary = (): Node => {
+    if (this.seed) {
+      const seed = this.seed;
+      this.seed = undefined;
+      return seed;
+    }
     if (this.eatOp("-")) return { k: "neg", e: this.parseUnary() };
     if (this.eatOp("+")) return this.parseUnary();
     if (this.isOp("~") || (this.isWord("not") && !this.kindOf(this.peek().s))) {

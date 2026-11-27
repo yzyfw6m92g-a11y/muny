@@ -22,6 +22,7 @@ for (const screen of SCREENS) {
   for (const theme of THEMES) {
     test(`${screen.id} · ${theme}`, async ({ page }, testInfo) => {
       const engine = testInfo.project.name;
+      if (screen.viewport) await page.setViewportSize(screen.viewport);
       await page.clock.install({ time: NOW });
       const params = new URLSearchParams({ theme, ...screen.params });
       await page.goto(`${screen.path ?? "/"}?${params}`);

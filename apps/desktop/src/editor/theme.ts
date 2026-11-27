@@ -18,6 +18,10 @@ export const editorTheme = EditorView.theme({
     lineHeight: "var(--sheet-line)",
     fontVariantNumeric: "tabular-nums",
     overflowX: "hidden",
+    // The scrollbar's space is always reserved, so text never shifts when a sheet grows past
+    // the window. Both declarations are needed: WebKit ignores the gutter for styled
+    // scrollbars, and Chromium gives a hidden scrollbar no width.
+    overflowY: "scroll",
     scrollbarGutter: "stable",
   },
   ".cm-content": {

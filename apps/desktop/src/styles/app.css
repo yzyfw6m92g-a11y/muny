@@ -761,7 +761,8 @@
 }
 .tooltip {
   position: fixed;
-  max-width: 320px;
+  width: max-content;
+  max-width: min(440px, calc(100vw - 16px));
   padding: 6px var(--s2);
   background: var(--bg-raised);
   color: var(--text);
@@ -780,15 +781,20 @@
   font-variant-numeric: tabular-nums;
   word-break: break-all;
 }
-.tip-row {
-  display: flex;
-  gap: var(--s2);
+/* One line per quote behind the value: its name, then where and when the price is from. */
+.tip-rows {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1px var(--s3);
   color: var(--text-2);
-  white-space: nowrap;
+}
+.tip-row {
+  display: contents;
 }
 .tip-row b {
   color: var(--text);
   font-weight: var(--weight-medium);
+  white-space: nowrap;
 }
 .tip-warn {
   color: var(--warn);
@@ -972,8 +978,10 @@
   color: var(--text);
 }
 .settings-pane {
-  padding: var(--s4) var(--s5) var(--s5);
-  overflow-y: auto;
+  padding: var(--s4) var(--s3) var(--s5) var(--s5);
+  /* The scrollbar's space is always reserved (see the editor's scroller for why both). */
+  overflow-y: scroll;
+  scrollbar-gutter: stable;
   min-height: 420px;
   user-select: text;
   -webkit-user-select: text;
@@ -1172,16 +1180,22 @@
 
 body.quick,
 body.quick #app {
-  background: transparent;
+  background: var(--bg);
+  height: 100vh;
 }
+/* The window itself is rounded by the system (12 px on macOS, 8 px on Windows 11); the border
+   follows the same curve so that it is not cut off at the corners. */
 .quick-box {
-  height: 100%;
+  height: 100vh;
   display: grid;
-  grid-template-rows: 56px auto;
+  grid-template-rows: minmax(0, 1fr) 30px;
   background: var(--bg);
   border: 1px solid var(--line-strong);
-  border-radius: var(--r4);
+  border-radius: 12px;
   overflow: hidden;
+}
+[data-platform="windows"] .quick-box {
+  border-radius: 8px;
 }
 .quick-row {
   display: flex;

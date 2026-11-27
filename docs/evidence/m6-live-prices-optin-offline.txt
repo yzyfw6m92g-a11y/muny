@@ -1,0 +1,51 @@
+Stock and index prices after opting in, then offline (debug build, macOS)
+=========================================================================
+
+Same sheet with the Yahoo Finance feed switched on in the profile, prices fetched once, and
+then the app run again with the network unreachable and a forced refresh: every live value
+is the cached one, marked stale, with its source and time.
+
+App Numy 1.0.0 · macos · taken 2026-11-27T10:43:52.537Z
+Price status: {"updated": null, "offline": true, "loading": false}
+
+ 1  # Trip to Lisbon                                
+ 2  flights = $420 * 2                              $840.00
+ 3  hotel = 135 EUR * 4                             €540.00
+ 4  food: 60 EUR * 5                                €300.00
+ 5  sum in USD                                      $1,761.90  [stale]
+      · FX:EUR = 1.097502085253962 — ECB via Frankfurter, as of 2026-11-26T15:00:00.000Z, market daily, stale
+ 6  // split three ways                             
+ 7  prev / 3                                        $587.30  [stale]
+      · FX:EUR = 1.097502085253962 — ECB via Frankfurter, as of 2026-11-26T15:00:00.000Z, market daily, stale
+ 9  20% of 150                                      30
+10  $80 - 15%                                       $68.00
+11  25 is what % of 200                             12.5%
+12  5 km in miles                                   3.11 mi
+13  72 °F in °C                                     22.22 °C
+14  1.5 hours + 45 min                              2 h 15 min
+15  today + 3 weeks                                 Fri, 18 Dec 2026
+16  3pm in Tokyo                                    Sat 5:00 am Tokyo
+17  0xFF + 0b1010                                   265
+18  255 in hex                                      0xFF
+19  sin(30°) + sqrt(16)                             4.5
+21  x = 12                                          12
+22  y = x^2 / 3                                     48
+23  f(x) = 2x^2 + 3x - 5                            
+24  f(4)                                            39
+25  solve 2x + 3 = 11                               x = 4
+26  solve x^2 - 5x + 6 = 0                          x = 2, x = 3
+28  100 USD in EUR                                  €91.12  [stale]
+      · FX:EUR = 1.097502085253962 — ECB via Frankfurter, as of 2026-11-26T15:00:00.000Z, market daily, stale
+29  1 BTC in USD                                    $61,605.38  [stale]
+      · CRYPTO:BTC = 61605.37999996448 — Coinbase, as of 2026-11-27T10:14:44.947Z, market 24h, stale
+30  AAPL                                            $355.58  [stale]
+      · STOCK:AAPL = 355.58 — Yahoo Finance, as of 2026-11-25T21:00:02.000Z, market closed, stale
+31  10 AAPL + 5 MSFT in EUR                         €5,471.93  [stale]
+      · STOCK:AAPL = 355.58 — Yahoo Finance, as of 2026-11-25T21:00:02.000Z, market closed, stale
+      · STOCK:MSFT = 489.93 — Yahoo Finance, as of 2026-11-25T21:00:02.000Z, market closed, stale
+      · FX:EUR = 1.097502085253962 — ECB via Frankfurter, as of 2026-11-26T15:00:00.000Z, market daily, stale
+32  S&P 500                                         7,182.78  [stale]
+      · INDEX:SPX = 7182.78 — Yahoo Finance, as of 2026-11-25T21:32:06.000Z, market closed, stale
+34  how much are 12 shares of nvidia in pounds      
+35  tip 18% on $64.50 split 3 ways                  
+36  monthly payment on 400k at 6.5% over 30 years   

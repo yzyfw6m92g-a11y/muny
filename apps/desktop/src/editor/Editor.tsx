@@ -9,7 +9,7 @@ import {
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { EditorState, type Extension } from "@codemirror/state";
 import { drawSelection, EditorView, keymap, placeholder, type ViewUpdate } from "@codemirror/view";
-import { effect, signal } from "@preact/signals";
+import { effect, signal, untracked } from "@preact/signals";
 import type { EvalEnv, LineResult, SheetResult } from "@numy/engine";
 import { h } from "preact";
 import { useEffect, useRef } from "preact/hooks";
@@ -271,7 +271,10 @@ export function Editor() {
     const stops = [
       effect(() => {
         void reloadTick.value;
-        showDoc(currentDoc.value);
+        const name = currentDoc.value;
+        // Evaluating reads settings and prices; those must not make this effect run again, or
+        // changing a setting would swap in a fresh editor state and lose the cursor and undo.
+        untracked(() => showDoc(name));
       }),
       effect(() => {
         void settings.value.engine;

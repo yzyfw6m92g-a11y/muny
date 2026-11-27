@@ -61,6 +61,10 @@ else {
       ...(arg("settings") ? [{ do: "settings", patch: JSON.parse(arg("settings")) }] : []),
       { do: "sheet", name: "Self-test", text: readFileSync(sheetFile, "utf8") },
       { do: "waitPrices", ms: 25000 },
+      // --refresh: force a re-fetch first (with --offline this shows cached values as stale).
+      ...(args.includes("--refresh") ? [{ do: "refresh" }, { do: "waitPrices", ms: 25000 }] : []),
+      // --line <n>: scroll that line into view before the snapshot.
+      ...(arg("line") ? [{ do: "line", n: Number(arg("line")) }] : []),
       { do: "results", file: "results.json" },
       { do: "chrome", file: "chrome.json" },
       { do: "snapshot", file: "sheet.png" },

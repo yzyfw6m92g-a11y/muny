@@ -1,0 +1,30 @@
+{
+  "launchAtLogin": false,
+  "mainVisible": true,
+  "menus": ["Numy", "File", "Edit", "View", "Window", "Help"],
+  "quickVisible": false,
+  "tray": true,
+  "hotkey": {
+    "combo": "Ctrl+Alt+Shift+F9",
+    "registered": true
+  },
+  "quick": {
+    "answered": true,
+    "copied": "150 min",
+    "hiddenAfterEnter": true,
+    "shown": true,
+    "snapshot": true,
+    "state": {
+      "focused": true,
+      "input": "2 hours 30 min in minutes",
+      "muted": false,
+      "result": "150 min",
+      "size": [640, 88]
+    }
+  },
+  "close": {
+    "keepInTray": true,
+    "visibleAfterClose": false,
+    "visibleAfterReopen": true
+  }
+}

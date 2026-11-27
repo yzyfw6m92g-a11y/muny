@@ -16,6 +16,8 @@ export interface Screen {
   path?: string;
   /** Extra URL parameters (`platform`, `offline`, `llm`, …). */
   params?: Record<string, string>;
+  /** Window size, when the screen is not the main window. */
+  viewport?: { width: number; height: number };
   /** Bring the app into the state to capture. */
   setup?: (page: Page) => Promise<void>;
   /** Elements whose position and size must match between engines. */
@@ -34,6 +36,27 @@ const SHEET_GEOMETRY = [
   ".res",
   ".footer > *",
 ];
+
+const SETTINGS_GEOMETRY = [
+  ".dialog",
+  ".dialog-head",
+  ".settings-nav > *",
+  ".settings-pane",
+  ".row",
+  ".row > *",
+  ".row .input",
+  ".row .select",
+  ".row .btn",
+  ".note",
+];
+
+const openSettings = (tab?: string) => async (page: Page) => {
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.locator(".settings").waitFor();
+  if (tab) await page.locator(".settings-nav").getByText(tab, { exact: true }).click();
+  // The General pane shows the sheets folder, which arrives a moment after the pane.
+  else await page.locator(".settings-pane .mono").filter({ hasText: /\S/ }).first().waitFor();
+};
 
 const openSheet = (name: string) => async (page: Page) => {
   await page.locator(".doc-name", { hasText: name }).click();
@@ -56,6 +79,74 @@ export const SCREENS: Screen[] = [
       await page.locator(".hit").first().waitFor();
     },
     geometry: [".sidebar", ".search", ".doc", ".doc-section", ".hit"],
+  },
+  {
+    id: "live-price-hover",
+    params: { platform: "macos" },
+    setup: async (page) => {
+      await openSheet("Trip to Lisbon")(page);
+      await page.locator(".res-live").first().hover();
+      await page.locator(".tooltip .tip-rows").waitFor();
+    },
+    geometry: [".tooltip", ".tooltip .tip-main", ".tooltip .tip-rows > * > *", ".cm-line", ".res"],
+  },
+  {
+    id: "settings-general",
+    params: { platform: "macos" },
+    setup: openSettings(),
+    geometry: SETTINGS_GEOMETRY,
+  },
+  {
+    id: "settings-live-data",
+    params: { platform: "windows" },
+    setup: openSettings("Live data"),
+    geometry: SETTINGS_GEOMETRY,
+  },
+  {
+    id: "settings-ai",
+    params: { platform: "windows" },
+    setup: openSettings("AI assist"),
+    geometry: SETTINGS_GEOMETRY,
+  },
+  {
+    id: "shortcuts",
+    params: { platform: "windows" },
+    setup: async (page) => {
+      await page.getByRole("button", { name: "Shortcuts", exact: true }).click();
+      await page.locator(".cheats").waitFor();
+    },
+    geometry: [".dialog", ".dialog-head", ".cheat"],
+  },
+  {
+    id: "keypad",
+    params: { platform: "macos" },
+    setup: async (page) => {
+      await page.getByRole("button", { name: "Show keypad" }).click();
+      await page.locator(".keys").waitFor();
+    },
+    geometry: [".keypad", ".keypad-head > *", ".keys > *", ".cm-line", ".res"],
+  },
+  {
+    id: "stock-source-prompt",
+    params: { platform: "macos", stocks: "ask" },
+    setup: async (page) => {
+      await page.getByRole("button", { name: "New sheet" }).click();
+      await page.locator(".cm-content").click();
+      await page.keyboard.type("10 AAPL");
+      await page.locator(".banner").waitFor();
+    },
+    geometry: [".banner", ".banner > *", ".cm-line", ".res"],
+  },
+  {
+    id: "quick-entry",
+    path: "/quick.html",
+    params: { platform: "windows" },
+    viewport: { width: 640, height: 88 },
+    setup: async (page) => {
+      await page.getByLabel("Calculation").fill("120 EUR in USD + 15%");
+      await page.locator(".quick-result:not(.is-muted)").waitFor();
+    },
+    geometry: [".quick-box", ".quick-row > *", ".quick-hint > *"],
   },
 ];
 

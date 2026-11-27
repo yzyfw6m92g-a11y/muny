@@ -74,6 +74,9 @@ export interface SheetResult {
   recomputed: number;
 }
 
+/** Significant digits shown on hover for a value worked out from live prices. */
+const LIVE_DIGITS = 10;
+
 const SOLVE_WORD = /solve/i;
 const SOLVE_LINE = /^\s*(?:[^:=/]*?\p{L}[^:=/]*?:\s+)?solve\b/iu;
 
@@ -344,8 +347,8 @@ export class Sheet {
     let defName: string | undefined;
     const refs = (): LiveRef[] => [...live].map(([key, quote]) => ({ key, quote }));
     const shown = (value: Value, approx = false): LineResult => {
-      const f = formatValue(value, env);
       const list = refs();
+      const f = formatValue(value, env, list.length ? LIVE_DIGITS : undefined);
       return {
         kind: "value",
         text: f.text,
@@ -446,7 +449,12 @@ export class Sheet {
     }
 
     // Keep the old version when the outcome is unchanged, so lines below stay cached.
-    const fingerprint = `${result.kind}|${result.text ?? ""}|${result.full ?? ""}|${result.message ?? ""}`;
+    // The quotes behind a result are part of its identity: when one turns stale or is
+    // refreshed, lines that read this one through `prev`, `sum` or a variable must follow.
+    const quoted = refs()
+      .map((ref) => `${ref.key}@${ref.quote.ts}${ref.quote.stale ? "!" : ""}`)
+      .join(",");
+    const fingerprint = `${result.kind}|${result.text ?? ""}|${result.full ?? ""}|${result.message ?? ""}|${quoted}`;
     const same = stale !== undefined && stale.fingerprint === fingerprint;
     const version = same ? stale.version : ++this.counter;
     if (derived && result.kind === "value") result.derived = true;

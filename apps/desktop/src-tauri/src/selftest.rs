@@ -8,10 +8,11 @@
 //!
 //! Without the variable every command here refuses to do anything.
 
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::fs;
 use std::path::PathBuf;
-use tauri::{AppHandle, WebviewWindow};
+use std::time::Duration;
+use tauri::{AppHandle, Manager, WebviewWindow};
 
 pub const ENV: &str = "APP_SELFTEST_DIR";
 
@@ -76,6 +77,122 @@ pub async fn selftest_sleep(ms: u64) {
     }
 }
 
+/// What exists outside the main window: the tray icon, the menu bar, launch at login.
+#[tauri::command]
+pub async fn selftest_shell(app: AppHandle) -> Result<Value, String> {
+    use tauri_plugin_autostart::ManagerExt as _;
+    dir().ok_or("Not in self-test mode")?;
+    let menus = app.menu().map(|menu| {
+        menu.items()
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|item| item.as_submenu().and_then(|sub| sub.text().ok()))
+            .collect::<Vec<_>>()
+    });
+    Ok(json!({
+        "tray": app.tray_by_id("main").is_some(),
+        "menus": menus,
+        "launchAtLogin": app.autolaunch().is_enabled().ok(),
+        "mainVisible": app
+            .get_webview_window("main")
+            .map(|w| w.is_visible().unwrap_or(false)),
+        "quickVisible": app
+            .get_webview_window("quick")
+            .map(|w| w.is_visible().unwrap_or(false)),
+    }))
+}
+
+async fn wait_until(mut done: impl FnMut() -> bool, ms: u64) -> bool {
+    let end = std::time::Instant::now() + Duration::from_millis(ms);
+    while !done() {
+        if std::time::Instant::now() >= end {
+            return false;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    true
+}
+
+/// Use quick entry the way a person does: bring it up, type a calculation, press Enter, and
+/// check that the answer is on the clipboard and the window has gone away again.
+///
+/// Whatever text was on the clipboard before is put back afterwards.
+#[tauri::command]
+pub async fn selftest_quick(app: AppHandle, text: String, file: String) -> Result<Value, String> {
+    use tauri_plugin_clipboard_manager::ClipboardExt as _;
+    let state_file = out_file("quick-state.json")?;
+    let picture = out_file(&file)?;
+    let _ = fs::remove_file(&state_file);
+
+    crate::desktop::toggle_quick(&app);
+    let visible = |app: &AppHandle| {
+        app.get_webview_window("quick")
+            .is_some_and(|w| w.is_visible().unwrap_or(false))
+    };
+    let shown = wait_until(|| visible(&app), 10_000).await;
+    let window = app
+        .get_webview_window("quick")
+        .ok_or("The quick-entry window was not created")?;
+
+    // Type into the field, wait for an answer, and write down what the window shows.
+    let script = format!(
+        r#"(async () => {{
+  const invoke = window.__TAURI_INTERNALS__.invoke;
+  const input = document.querySelector(".quick-input");
+  const out = document.querySelector(".quick-result");
+  input.focus();
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, {text});
+  input.dispatchEvent(new Event("input", {{ bubbles: true }}));
+  for (let i = 0; i < 100 && (!out.textContent || out.classList.contains("is-muted")); i++)
+    await invoke("selftest_sleep", {{ ms: 100 }});
+  await invoke("selftest_write", {{
+    name: "quick-state.json",
+    text: JSON.stringify({{
+      input: input.value,
+      result: out.textContent,
+      muted: out.classList.contains("is-muted"),
+      focused: document.activeElement === input,
+      size: [innerWidth, innerHeight],
+    }}),
+  }});
+}})();"#,
+        text = serde_json::to_string(&text).map_err(|e| e.to_string())?
+    );
+    window.eval(script).map_err(|e| e.to_string())?;
+    let answered = wait_until(|| state_file.exists(), 15_000).await;
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    let state: Value = fs::read_to_string(&state_file)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or(Value::Null);
+    let pictured = match snapshot_png(&window) {
+        Ok(Some(png)) => fs::write(&picture, png).is_ok(),
+        _ => false,
+    };
+
+    // Enter copies the answer and puts the window away.
+    let before = app.clipboard().read_text().ok();
+    window
+        .eval(
+            r#"document.querySelector(".quick-input").dispatchEvent(
+  new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));"#,
+        )
+        .map_err(|e| e.to_string())?;
+    let hidden = wait_until(|| !visible(&app), 5_000).await;
+    let copied = app.clipboard().read_text().ok();
+    if let Some(previous) = before {
+        let _ = app.clipboard().write_text(previous);
+    }
+    Ok(json!({
+        "shown": shown,
+        "answered": answered,
+        "state": state,
+        "snapshot": pictured,
+        "copied": copied,
+        "hiddenAfterEnter": hidden,
+    }))
+}
+
 #[tauri::command]
 pub fn selftest_exit(app: AppHandle, code: i32) {
     if dir().is_some() {
@@ -114,7 +231,6 @@ fn snapshot_png(window: &WebviewWindow) -> Result<Option<Vec<u8>>, String> {
     use objc2_foundation::{NSDictionary, NSError};
     use objc2_web_kit::{WKSnapshotConfiguration, WKWebView};
     use std::sync::mpsc;
-    use std::time::Duration;
 
     let (tx, rx) = mpsc::channel::<Result<Vec<u8>, String>>();
     window
@@ -168,9 +284,7 @@ fn snapshot_png(_window: &WebviewWindow) -> Result<Option<Vec<u8>>, String> {
 #[cfg(target_os = "macos")]
 fn native_chrome(window: &WebviewWindow) -> Result<Value, String> {
     use objc2_app_kit::{NSWindow, NSWindowButton};
-    use serde_json::json;
     use std::sync::mpsc;
-    use std::time::Duration;
 
     let (tx, rx) = mpsc::channel::<Value>();
     window

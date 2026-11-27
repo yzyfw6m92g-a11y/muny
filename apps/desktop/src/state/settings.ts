@@ -186,6 +186,15 @@ export async function loadSettings() {
   });
 }
 
+/** Read the settings again (another window may have changed them) without saving anything. */
+export async function reloadSettings() {
+  try {
+    settings.value = sanitizeSettings(await backend.loadSettings());
+  } catch {
+    // Keep what we have.
+  }
+}
+
 /** Reflect theme and sheet size on the document. */
 export function bindAppearance() {
   effect(() => {

@@ -18,7 +18,11 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "app",
+      "dmg",
+      "nsis"
+    ],
     "category": "Utility",
     "shortDescription": "Type math on the left, get answers on the right. Live prices included.",
     "longDescription": "Type math on the left, get answers on the right. Live prices included.",
@@ -31,6 +35,27 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "createUpdaterArtifacts": true,
+    "macOS": {
+      "minimumSystemVersion": "11.0",
+      "signingIdentity": "-"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEMwQ0QzQUExQUQ2NTQ5NEEKUldSS1NXV3RvVHJOd01QSWdNRDB1aThYNFlGbkJUOVRqOUFObXJXaVMwQXhKS1JMcnE3c1FqUTkK",
+      "endpoints": [
+        "https://github.com/yzyfw6m92g-a11y/numy/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

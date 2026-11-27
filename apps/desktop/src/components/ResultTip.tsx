@@ -1,4 +1,5 @@
 import type { LineResult, Quote } from "@numy/engine";
+import { priceStatus } from "../state/prices";
 
 const MARKET: Record<NonNullable<Quote["market"]>, string> = {
   open: "market open",
@@ -43,17 +44,25 @@ export function ResultTip({ result }: { result: LineResult }) {
         {result.full ?? result.text}
       </div>
       {live.length > 0 && <div class="tip-sep" />}
-      {live.map(({ key, quote }) => (
-        <div class="tip-row" key={key}>
-          <b>{quote.name ?? symbolOf(key)}</b>
-          <span>
-            {quote.source} · {clock(quote.ts)} ({ago(quote.ts)})
-            {quote.market ? ` · ${MARKET[quote.market]}` : ""}
-            {quote.stale ? " · out of date" : ""}
-          </span>
+      {live.length > 0 && (
+        <div class="tip-rows">
+          {live.map(({ key, quote }) => (
+            <div class="tip-row" key={key}>
+              <b>{quote.name ?? symbolOf(key)}</b>
+              <span>
+                {quote.source} · {clock(quote.ts)} ({ago(quote.ts)})
+                {quote.market ? ` · ${MARKET[quote.market]}` : ""}
+                {quote.stale ? " · out of date" : ""}
+              </span>
+            </div>
+          ))}
         </div>
-      ))}
-      {result.stale && <div class="tip-warn">Offline — showing the last saved price.</div>}
+      )}
+      {result.stale && (
+        <div class="tip-warn">
+          {priceStatus.value.offline ? "Offline" : "Not refreshed"} — showing the last saved price.
+        </div>
+      )}
       <div class="tip-hint">Click to copy</div>
     </div>
   );

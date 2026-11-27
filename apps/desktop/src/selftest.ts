@@ -4,7 +4,7 @@ import { backend } from "./backend";
 import { editor } from "./editor/Editor";
 import { platform } from "./platform";
 import { openDoc, refreshDocs } from "./state/docs";
-import { priceStatus } from "./state/prices";
+import { priceStatus, refreshQuotes } from "./state/prices";
 import { settings, update, updateEngine, type AppSettings } from "./state/settings";
 import { panel, settingsTab, type Panel } from "./state/ui";
 
@@ -15,6 +15,8 @@ type Step =
   | { do: "sheet"; name: string; text: string }
   | { do: "open"; name: string }
   | { do: "waitPrices"; ms?: number }
+  /** Re-fetch every price the sheet uses, as the manual refresh shortcut does. */
+  | { do: "refresh" }
   | { do: "results"; file: string }
   | { do: "snapshot"; file: string }
   | { do: "chrome"; file: string }
@@ -23,6 +25,18 @@ type Step =
   | { do: "click"; selector: string }
   | { do: "type"; text: string }
   | { do: "line"; n: number }
+  /** Point at a line's result, as the mouse would, and write down what the hover card says. */
+  | { do: "hover"; line: number; file?: string }
+  /** Bring up quick entry, type, press Enter; the outcome goes into the `shell` report. */
+  | { do: "quick"; text: string; file: string }
+  /** Register a global shortcut for quick entry and note whether the system accepted it. */
+  | { do: "hotkey"; combo: string }
+  /** Close the main window and bring it back: with "keep running" on, it only hides. */
+  | { do: "close" }
+  /** Turn launch at login on, check, and turn it off again. */
+  | { do: "autostart" }
+  /** Write down what exists outside the main window, with the notes of the steps above. */
+  | { do: "shell"; file: string }
   | { do: "sleep"; ms: number }
   | { do: "exit"; code?: number };
 
@@ -83,9 +97,13 @@ function report() {
   };
 }
 
+type ShellState = { mainVisible?: boolean; launchAtLogin?: boolean | null };
+const shellState = () => invoke<ShellState>("selftest_shell");
+
 async function run(steps: Step[]) {
   const started = Date.now();
   const log: string[] = [];
+  const notes: Record<string, unknown> = {};
   for (const step of steps) {
     // A running log of the steps, so a run that stalls shows where.
     log.push(`${((Date.now() - started) / 1000).toFixed(1)}s ${step.do}`);
@@ -107,6 +125,9 @@ async function run(steps: Step[]) {
             (editor.results()?.lines.every((l) => l.kind !== "pending") ?? false),
           step.ms ?? 20_000,
         );
+        break;
+      case "refresh":
+        await refreshQuotes(true);
         break;
       case "results":
         await frames();
@@ -134,6 +155,8 @@ async function run(steps: Step[]) {
       case "panel":
         if (step.tab) settingsTab.value = step.tab;
         panel.value = step.name;
+        // Let the dialog finish fading in before anything is pictured.
+        await sleep(450);
         break;
       case "click":
         document.querySelector<HTMLElement>(step.selector)?.click();
@@ -143,6 +166,73 @@ async function run(steps: Step[]) {
         break;
       case "line":
         editor.goToLine(step.n);
+        break;
+      case "hover": {
+        const view = editor.view();
+        if (!view) break;
+        const line = view.state.doc.line(step.line);
+        const y = (view.coordsAtPos(line.from)?.top ?? -100) + 3;
+        const target = [...document.querySelectorAll<HTMLElement>(".res")].find((el) => {
+          const box = el.getBoundingClientRect();
+          return box.top <= y && box.bottom >= y;
+        });
+        target?.dispatchEvent(new MouseEvent("mouseenter"));
+        await sleep(350);
+        if (step.file) {
+          const tip = document.querySelector<HTMLElement>(".tooltip");
+          await invoke("selftest_write", {
+            name: step.file,
+            text: JSON.stringify(
+              {
+                line: step.line,
+                src: line.text,
+                result: target?.textContent,
+                card: tip?.innerText,
+              },
+              null,
+              2,
+            ),
+          });
+        }
+        break;
+      }
+      case "quick":
+        notes.quick = await invoke("selftest_quick", { text: step.text, file: step.file });
+        break;
+      case "hotkey":
+        notes.hotkey = {
+          combo: step.combo,
+          registered: await backend.setQuickEntryHotkey(step.combo),
+        };
+        break;
+      case "close": {
+        backend.closeWindow();
+        await sleep(600);
+        const closed = await shellState();
+        backend.showMainWindow();
+        await sleep(600);
+        const reopened = await shellState();
+        notes.close = {
+          keepInTray: settings.value.keepInTray,
+          visibleAfterClose: closed.mainVisible,
+          visibleAfterReopen: reopened.mainVisible,
+        };
+        break;
+      }
+      case "autostart": {
+        const before = (await shellState()).launchAtLogin;
+        await backend.setLaunchAtLogin(true);
+        const on = (await shellState()).launchAtLogin;
+        await backend.setLaunchAtLogin(false);
+        const off = (await shellState()).launchAtLogin;
+        notes.autostart = { before, afterEnable: on, afterDisable: off };
+        break;
+      }
+      case "shell":
+        await invoke("selftest_write", {
+          name: step.file,
+          text: JSON.stringify({ ...(await shellState()), ...notes }, null, 2),
+        });
         break;
       case "sleep":
         await sleep(step.ms);

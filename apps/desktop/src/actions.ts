@@ -9,16 +9,40 @@ import {
   toText,
   type ExportFormat,
 } from "./lib/export";
-import { createDoc, currentDoc, flushSaves, textOf } from "./state/docs";
+import { createDoc, currentDoc, docs, flushSaves, openDoc, textOf } from "./state/docs";
 import { priceStatus, refreshQuotes } from "./state/prices";
 import { settings, update } from "./state/settings";
-import { panel, settingsTab, showToast } from "./state/ui";
+import { openMenu, panel, settingsTab, showToast } from "./state/ui";
+import { checkForUpdate } from "./state/updates";
 
 // Everything a menu item, a button or a shortcut can do, in one place.
 
 export const actions = {
   newSheet: () => void createDoc().then(() => editor.focus()),
   toggleSidebar: () => update({ sidebarOpen: !settings.value.sidebarOpen }),
+  /** Put the cursor in the sidebar's search field, opening the sidebar if need be. */
+  search() {
+    if (!settings.value.sidebarOpen) update({ sidebarOpen: true });
+    setTimeout(() => window.dispatchEvent(new Event("numy:search")), 0);
+  },
+  /** Open the sheet after (1) or before (-1) the current one in the sidebar's order. */
+  stepSheet(step: 1 | -1) {
+    const list = docs.value;
+    const at = list.findIndex((d) => d.name === currentDoc.value);
+    if (list.length < 2 || at < 0) return;
+    void openDoc(list[(at + step + list.length) % list.length].name).then(() => editor.focus());
+  },
+  exportMenu() {
+    if (!currentDoc.value) return;
+    openMenu(
+      { x: Math.round(window.innerWidth / 2) - 94, y: 52 },
+      EXPORT_FORMATS.map((f) => ({
+        label: `Export as ${f.label}…`,
+        run: () => void actions.exportSheet(f.id),
+      })),
+    );
+  },
+  checkForUpdate,
   toggleKeypad: () => update({ keypadOpen: !settings.value.keypadOpen }),
   openSettings: (tab = "general") => {
     settingsTab.value = tab;
