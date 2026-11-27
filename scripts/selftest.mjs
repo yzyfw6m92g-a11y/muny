@@ -65,6 +65,8 @@ else {
       // --settings '{"allowUnofficialStocks":true}' applies app settings before the sheet opens.
       ...(arg("settings") ? [{ do: "settings", patch: JSON.parse(arg("settings")) }] : []),
       { do: "sheet", name: "Self-test", text: readFileSync(sheetFile, "utf8") },
+      // With the stand-in for the AI API, wait for the plain-English lines to be read too.
+      ...(args.includes("--llm-mock") ? [{ do: "waitAssist", ms: 30000 }] : []),
       { do: "waitPrices", ms: 25000 },
       // --refresh: force a re-fetch first (with --offline this shows cached values as stale).
       ...(args.includes("--refresh") ? [{ do: "refresh" }, { do: "waitPrices", ms: 25000 }] : []),

@@ -83,6 +83,13 @@
 2 * -3 → -6
 5 squared plus 3 → 28
 
+# the word form of ^
+2 to the power of 10 → 1,024
+3 to the power of 2 + 1 → 10
+10 to the power of -2 → 0.01
+(1 + 5%) to the power of 10 → 1.63
+1.05 to the power of 10 * $1000 → $1,628.89
+
 ## precision
 0.1 + 0.2 → 0.3
 0.3 - 0.1 → 0.2
@@ -393,6 +400,21 @@ $80 - 15 percent → $68.00
 20 pct of 150 → 30
 150 + 20 percent → 180
 12.5 percent → 12.5%
+
+# fractions in words, read like `20% of 150`
+half of 250 → 125
+half of $64.50 → $32.25
+a third of 90 → 30
+a quarter of 80 → 20
+# same as `25% of 2 hours` and `2 hours / 4`
+one quarter of 2 hours → 0.5 h
+two thirds of 300 → 200
+three quarters of $1,000 → $750.00
+a tenth of 5 km in m → 500 m
+half of 250 + 10 → 135
+# `a third` needs its `of`; `half` alone is not a calculation
+a third → 
+half → 
 
 ## bases and bitwise
 0xFF → 255

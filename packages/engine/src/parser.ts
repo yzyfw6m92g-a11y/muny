@@ -69,6 +69,34 @@ export const RESERVED = new Set(
   ).split(" "),
 );
 
+/** Denominators for `half of`, `a third of`, `two fifths of` … */
+const FRACTION_WORDS: Record<string, number> = {
+  half: 2,
+  third: 3,
+  thirds: 3,
+  quarter: 4,
+  quarters: 4,
+  fourth: 4,
+  fourths: 4,
+  fifth: 5,
+  fifths: 5,
+  sixth: 6,
+  sixths: 6,
+  eighth: 8,
+  eighths: 8,
+  tenth: 10,
+  tenths: 10,
+};
+/** Counts for `two thirds of`, `three quarters of` … */
+const COUNT_WORDS: Record<string, number> = {
+  two: 2,
+  three: 3,
+  four: 4,
+  five: 5,
+  seven: 7,
+  nine: 9,
+};
+
 const SCALE_WORDS: Record<string, string> = {
   hundred: "100",
   thousand: "1e3",
@@ -623,6 +651,18 @@ class Parser {
       this.operators++;
       return { k: "bin", op: "^", a: base, b: this.parseUnary() };
     }
+    // 2 to the power of 10 · 2 to the 10th power
+    if (
+      this.isWord("to") &&
+      this.isWord("the", 1) &&
+      this.isWord("power", 2) &&
+      this.isWord("of", 3) &&
+      !this.kindOf(this.peek(1).s)
+    ) {
+      this.take(4, "operator");
+      this.operators++;
+      return { k: "bin", op: "^", a: base, b: this.parseUnary() };
+    }
     return base;
   };
 
@@ -949,6 +989,39 @@ class Parser {
     }
   }
 
+  /**
+   * `half of 250`, `a third of $90`, `three quarters of 2 hours`: a fraction of what follows,
+   * read the same way as `20% of 150`.
+   */
+  private fractionOf(): Node | undefined {
+    let at = 0;
+    let count = 1;
+    const first = this.word() ?? "";
+    if (first === "a" || first === "one") at = 1;
+    else if (COUNT_WORDS[first] !== undefined) {
+      count = COUNT_WORDS[first];
+      at = 1;
+    }
+    const part = this.isWord(/./, at) ? this.peek(at).s.toLowerCase() : "";
+    const denominator = FRACTION_WORDS[part];
+    if (!denominator || !this.isWord("of", at + 1)) return undefined;
+    // `half` alone needs nothing before it; `third`, `quarter` and the rest need `a` or a count.
+    if (at === 0 && part !== "half") return undefined;
+    // Singular after one, plural after more: `a third`, `two thirds`.
+    const plural = part.endsWith("s");
+    if (count > 1 !== plural && part !== "half") return undefined;
+    if (this.kindOf(this.peek(at).s)) return undefined;
+    this.take(at + 2, "operator");
+    this.operators++;
+    const share: Node = {
+      k: "bin",
+      op: "/",
+      a: { k: "num", v: d(count) },
+      b: { k: "num", v: d(denominator) },
+    };
+    return { k: "bin", op: "*", a: share, b: this.parseImplicit() };
+  }
+
   private parseWord(): Node {
     const t = this.peek();
     const raw = t.s;
@@ -968,6 +1041,8 @@ class Parser {
     }
 
     // 2. Keywords.
+    const fraction = this.fractionOf();
+    if (fraction) return fraction;
     switch (lower) {
       case "today":
       case "now":
