@@ -60,7 +60,14 @@ type Step =
   /** Point at a line's result, as the mouse would, and write down what the hover card says. */
   | { do: "hover"; line: number; file?: string }
   /** Bring up quick entry, type, press Enter; the outcome goes into the `shell` report. */
-  | { do: "quick"; text: string; file: string }
+  | { do: "quick"; text: string; file: string; screen?: string }
+  /** Photograph the whole screen, where the system allows it. */
+  | { do: "screen"; file: string }
+  /**
+   * Press the global shortcut for real (Windows only, in SendKeys notation such as `^%+{F9}`)
+   * and note whether quick entry came up.
+   */
+  | { do: "pressHotkey"; keys: string }
   /** Register a global shortcut for quick entry and note whether the system accepted it. */
   | { do: "hotkey"; combo: string }
   /** Close the main window and bring it back: with "keep running" on, it only hides. */
@@ -131,7 +138,7 @@ function report() {
   };
 }
 
-type ShellState = { mainVisible?: boolean; launchAtLogin?: boolean | null };
+type ShellState = { mainVisible?: boolean; launchAtLogin?: boolean | null; ci?: boolean };
 const shellState = () => invoke<ShellState>("selftest_shell");
 
 async function run(steps: Step[]) {
@@ -336,8 +343,23 @@ async function run(steps: Step[]) {
         break;
       }
       case "quick":
-        notes.quick = await invoke("selftest_quick", { text: step.text, file: step.file });
+        notes.quick = await invoke("selftest_quick", {
+          text: step.text,
+          file: step.file,
+          screen: step.screen ?? null,
+        });
         break;
+      case "screen":
+        notes[`screen:${step.file}`] = await invoke("selftest_screen", { name: step.file });
+        break;
+      case "pressHotkey": {
+        const sent = await invoke<boolean>("selftest_press", { keys: step.keys });
+        await sleep(1500);
+        const appeared = (await invoke<{ quickVisible?: boolean }>("selftest_shell")).quickVisible;
+        notes.pressHotkey = { sent, quickEntryAppeared: appeared ?? false };
+        if (appeared) backend.hideQuickEntry();
+        break;
+      }
       case "hotkey":
         notes.hotkey = {
           combo: step.combo,
@@ -359,6 +381,11 @@ async function run(steps: Step[]) {
         break;
       }
       case "autostart": {
+        // This registers the app with the system, so it is only done on throwaway CI machines.
+        if (!(await shellState()).ci) {
+          notes.autostart = { skipped: "not on a CI runner" };
+          break;
+        }
         const before = (await shellState()).launchAtLogin;
         await backend.setLaunchAtLogin(true);
         const on = (await shellState()).launchAtLogin;

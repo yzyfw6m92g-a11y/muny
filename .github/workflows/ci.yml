@@ -75,7 +75,7 @@ jobs:
           retention-days: 30
 
   desktop:
-    name: Debug build (${{ matrix.os }})
+    name: Build and run the app (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
@@ -100,5 +100,23 @@ jobs:
         run: npm run tauri -- build --debug --no-bundle
       - name: Clippy
         run: cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml -- -D warnings
-      - name: Rust tests (price providers against recorded responses, sheet storage)
+      - name: Rust tests (price providers and the AI request against fixtures, sheet storage)
         run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
+      # The real app, driven through its self-test mode: the acceptance sheet, tray and quick
+      # entry, sheets and exports, the keypad, AI assist against a local stand-in for the API,
+      # launch at login, and (on Windows) a real press of the global shortcut.
+      - name: Run the built app end to end
+        shell: bash
+        run: |
+          app=apps/desktop/src-tauri/target/debug/numy
+          if [ "$RUNNER_OS" = "Windows" ]; then app="$app.exe"; fi
+          node scripts/e2e.mjs --app "$app" --out e2e
+      - name: Upload what the app reported, with screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-run-${{ matrix.os }}
+          path: |
+            e2e/*/out
+            e2e/*/sheets
+          retention-days: 30

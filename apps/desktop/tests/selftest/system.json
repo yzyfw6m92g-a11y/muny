@@ -1,0 +1,25 @@
+{
+  "steps": [
+    {
+      "do": "sheet",
+      "name": "On screen",
+      "text": "# On screen\nprice = $1,200\nprice + 15%\n20% of 150\n5 km in miles\n"
+    },
+    { "do": "sleep", "ms": 1200 },
+    { "do": "screen", "file": "screen-main.png" },
+    { "do": "panel", "name": "settings", "tab": "general" },
+    { "do": "screen", "file": "screen-settings.png" },
+    { "do": "panel", "name": null },
+    { "do": "autostart" },
+    { "do": "hotkey", "combo": "Ctrl+Alt+Shift+F9" },
+    { "do": "pressHotkey", "keys": "^%+{F9}" },
+    {
+      "do": "quick",
+      "text": "120 EUR in USD + 15%",
+      "file": "quick.png",
+      "screen": "screen-quick.png"
+    },
+    { "do": "shell", "file": "system.json" },
+    { "do": "exit" }
+  ]
+}

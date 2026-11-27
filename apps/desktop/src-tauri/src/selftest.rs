@@ -90,6 +90,8 @@ pub async fn selftest_shell(app: AppHandle) -> Result<Value, String> {
             .collect::<Vec<_>>()
     });
     Ok(json!({
+        // Steps that change the machine itself (launch at login) only run on CI runners.
+        "ci": std::env::var_os("CI").is_some(),
         "tray": app.tray_by_id("main").is_some(),
         "menus": menus,
         "launchAtLogin": app.autolaunch().is_enabled().ok(),
@@ -118,7 +120,12 @@ async fn wait_until(mut done: impl FnMut() -> bool, ms: u64) -> bool {
 ///
 /// Whatever text was on the clipboard before is put back afterwards.
 #[tauri::command]
-pub async fn selftest_quick(app: AppHandle, text: String, file: String) -> Result<Value, String> {
+pub async fn selftest_quick(
+    app: AppHandle,
+    text: String,
+    file: String,
+    screen: Option<String>,
+) -> Result<Value, String> {
     use tauri_plugin_clipboard_manager::ClipboardExt as _;
     let state_file = out_file("quick-state.json")?;
     let picture = out_file(&file)?;
@@ -169,6 +176,11 @@ pub async fn selftest_quick(app: AppHandle, text: String, file: String) -> Resul
         Ok(Some(png)) => fs::write(&picture, png).is_ok(),
         _ => false,
     };
+    // The whole screen too, to see the pop-up where a user would: over whatever is behind it.
+    let on_screen = match screen {
+        Some(name) => selftest_screen(name).await.unwrap_or(false),
+        None => false,
+    };
 
     // Enter copies the answer and puts the window away.
     let before = app.clipboard().read_text().ok();
@@ -188,9 +200,75 @@ pub async fn selftest_quick(app: AppHandle, text: String, file: String) -> Resul
         "answered": answered,
         "state": state,
         "snapshot": pictured,
+        "screen": on_screen,
         "copied": copied,
         "hiddenAfterEnter": hidden,
     }))
+}
+
+/// Photograph the whole screen, where the system allows it (CI runners do; a Mac that has not
+/// granted Screen Recording does not). Returns whether a picture was written.
+#[tauri::command]
+pub async fn selftest_screen(name: String) -> Result<bool, String> {
+    let path = out_file(&name)?;
+    let _ = fs::remove_file(&path);
+    let target = path.to_string_lossy().to_string();
+    #[cfg(target_os = "macos")]
+    let status = std::process::Command::new("/usr/sbin/screencapture")
+        .args(["-x", &target])
+        .status();
+    #[cfg(target_os = "windows")]
+    let status = {
+        let script = format!(
+            "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; \
+             $b = [System.Windows.Forms.SystemInformation]::VirtualScreen; \
+             $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height; \
+             $g = [System.Drawing.Graphics]::FromImage($bmp); \
+             $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size); \
+             $bmp.Save('{}', [System.Drawing.Imaging.ImageFormat]::Png)",
+            target.replace('\'', "''")
+        );
+        std::process::Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+            .status()
+    };
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let status: std::io::Result<std::process::ExitStatus> =
+        Err(std::io::Error::other("not supported here"));
+    let _ = status;
+    Ok(fs::metadata(&path).map(|m| m.len() > 0).unwrap_or(false))
+}
+
+/// Press a key combination as the keyboard would, to prove that the global shortcut reaches
+/// the app from outside it. Windows only: elsewhere synthetic keys need special permission.
+#[tauri::command]
+pub async fn selftest_press(keys: String) -> Result<bool, String> {
+    dir().ok_or("Not in self-test mode")?;
+    #[cfg(target_os = "windows")]
+    {
+        // `keys` is in SendKeys notation, e.g. "^%+{F9}" for Ctrl+Alt+Shift+F9.
+        let allowed = keys
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "^%+{}".contains(c));
+        if !allowed {
+            return Err("Unsupported keys".into());
+        }
+        let script = format!(
+            "Add-Type -AssemblyName System.Windows.Forms; \
+             [System.Windows.Forms.SendKeys]::SendWait('{keys}')"
+        );
+        let ok = std::process::Command::new("powershell")
+            .args(["-NoProfile", "-NonInteractive", "-Command", &script])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false);
+        Ok(ok)
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        let _ = keys;
+        Ok(false)
+    }
 }
 
 /// Run something that copies to the clipboard and report what it copied. Whatever text was on
