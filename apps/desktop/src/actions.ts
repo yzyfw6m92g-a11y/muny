@@ -23,7 +23,7 @@ export const actions = {
   /** Put the cursor in the sidebar's search field, opening the sidebar if need be. */
   search() {
     if (!settings.value.sidebarOpen) update({ sidebarOpen: true });
-    setTimeout(() => window.dispatchEvent(new Event("numy:search")), 0);
+    setTimeout(() => window.dispatchEvent(new Event("muny:search")), 0);
   },
   /** Open the sheet after (1) or before (-1) the current one in the sidebar's order. */
   stepSheet(step: 1 | -1) {

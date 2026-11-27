@@ -1,16 +1,16 @@
 [package]
-name = "numy"
-version = "1.0.1"
+name = "muny"
+version = "1.0.0"
 description = "Type math on the left, get answers on the right. Live prices included."
-authors = ["The Numy contributors"]
+authors = ["The Muny contributors"]
 license = "MIT"
-repository = "https://github.com/yzyfw6m92g-a11y/numy"
+repository = "https://github.com/yzyfw6m92g-a11y/muny"
 edition = "2021"
 rust-version = "1.80"
 publish = false
 
 [lib]
-name = "numy_lib"
+name = "muny_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

@@ -10,7 +10,7 @@ import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { EditorState, type Extension } from "@codemirror/state";
 import { drawSelection, EditorView, keymap, placeholder, type ViewUpdate } from "@codemirror/view";
 import { effect, signal, untracked } from "@preact/signals";
-import type { EvalEnv, LineResult, SheetResult } from "@numy/engine";
+import type { EvalEnv, LineResult, SheetResult } from "@muny/engine";
 import { h } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { backend } from "../backend";
@@ -169,7 +169,7 @@ function buildExtensions(): Extension[] {
       icons: false,
       selectOnOpen: false,
       maxRenderedOptions: 30,
-      tooltipClass: () => "cm-numy-complete",
+      tooltipClass: () => "cm-muny-complete",
     }),
     keymap.of([
       // Tab takes the highlighted suggestion, or the first one. Enter always makes a new line

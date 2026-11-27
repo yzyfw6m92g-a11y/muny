@@ -3,7 +3,7 @@ import {
   usesOnlyNumbersFrom,
   DEFAULT_SETTINGS,
   type QuoteState,
-} from "@numy/engine";
+} from "@muny/engine";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -95,7 +95,7 @@ describe("the instructions given to the model", () => {
   });
 
   it("describes syntax the engine supports", () => {
-    const syntax = prompt.slice(prompt.indexOf("# Numy syntax"), prompt.indexOf("# Examples"));
+    const syntax = prompt.slice(prompt.indexOf("# Muny syntax"), prompt.indexOf("# Examples"));
     const samples = [
       "5!",
       "2(3 + 4)",

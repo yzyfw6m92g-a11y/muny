@@ -1,6 +1,6 @@
 {
-  "name": "@numy/engine",
-  "version": "1.0.1",
+  "name": "@muny/engine",
+  "version": "1.0.0",
   "private": true,
   "description": "The calculation engine: a pure TypeScript package with no UI or network dependencies.",
   "license": "MIT",

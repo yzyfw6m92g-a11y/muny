@@ -1,6 +1,6 @@
 # Third-party notices
 
-Numy is released under the MIT licence (see `LICENSE`). It is built with, and distributes, the
+Muny is released under the MIT licence (see `LICENSE`). It is built with, and distributes, the
 work of others. This file names them and the terms they are used under.
 
 ## Typefaces (distributed with the app)
@@ -37,4 +37,4 @@ The complete list, with versions, is in `package-lock.json` and
 | Company names for autocomplete          | [Nasdaq Trader symbol directory](https://www.nasdaqtrader.com/trader.aspx?id=symboldirdefs)                                                                                                                                       | Published for public use                                                                                                                                                             |
 | Plain-English translation               | [Anthropic API](https://platform.claude.com), with your own key                                                                                                                                                                   | Your agreement with Anthropic                                                                                                                                                        |
 
-Prices may be delayed and may be wrong. Nothing in Numy is investment advice.
+Prices may be delayed and may be wrong. Nothing in Muny is investment advice.

@@ -31,7 +31,7 @@ npm run check                 # formatting, lint, types, unit tests
 npm run test:visual           # every key screen in WebKit and Chromium, compared
 cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
 npm run tauri -- build --debug --no-bundle
-node scripts/e2e.mjs --app apps/desktop/src-tauri/target/debug/numy   # the real app, end to end
+node scripts/e2e.mjs --app apps/desktop/src-tauri/target/debug/muny   # the real app, end to end
 ```
 
 CI runs all of these on macOS and Windows.

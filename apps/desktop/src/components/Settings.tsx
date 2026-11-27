@@ -1,4 +1,4 @@
-import { currencyCatalog } from "@numy/engine";
+import { currencyCatalog } from "@muny/engine";
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { actions } from "../actions";

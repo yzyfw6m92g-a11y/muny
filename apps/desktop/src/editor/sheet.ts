@@ -23,7 +23,7 @@ import {
   type LineResult,
   type SheetResult,
   type Value,
-} from "@numy/engine";
+} from "@muny/engine";
 
 /** Dispatched when something outside the text changed: settings, prices, the clock. */
 export const environmentChanged = StateEffect.define<null>();

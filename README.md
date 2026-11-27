@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="brand/banner.png" alt="Numy — type math on the left, get answers on the right." width="860">
+  <img src="brand/banner.png" alt="Muny — type math on the left, get answers on the right." width="860">
 </p>
 
-Numy is a calculator you write in. Each line is a calculation; its answer appears beside it as
+Muny is a calculator you write in. Each line is a calculation; its answer appears beside it as
 you type. It understands units, percentages, dates and currencies, keeps variables and totals,
 solves equations, and looks up live prices for currencies, crypto, shares and indices. It is
 free, open source, and looks the same on macOS and Windows.
@@ -11,21 +11,21 @@ free, open source, and looks the same on macOS and Windows.
 
 | Your computer                                   | Download                                                                                                                  |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Mac (Apple silicon or Intel, macOS 11 or later) | [Numy_macOS_universal.dmg](https://github.com/yzyfw6m92g-a11y/numy/releases/latest/download/Numy_macOS_universal.dmg)     |
-| Windows 10 or 11 (64-bit)                       | [Numy_Windows_x64-setup.exe](https://github.com/yzyfw6m92g-a11y/numy/releases/latest/download/Numy_Windows_x64-setup.exe) |
+| Mac (Apple silicon or Intel, macOS 11 or later) | [Muny_macOS_universal.dmg](https://github.com/yzyfw6m92g-a11y/muny/releases/latest/download/Muny_macOS_universal.dmg)     |
+| Windows 10 or 11 (64-bit)                       | [Muny_Windows_x64-setup.exe](https://github.com/yzyfw6m92g-a11y/muny/releases/latest/download/Muny_Windows_x64-setup.exe) |
 
-Every release, with checksums, is on the [releases page](https://github.com/yzyfw6m92g-a11y/numy/releases).
-Once installed, Numy updates itself.
+Every release, with checksums, is on the [releases page](https://github.com/yzyfw6m92g-a11y/muny/releases).
+Once installed, Muny updates itself.
 
 ### First launch
 
-Numy is not yet signed with an Apple Developer ID or a Windows certificate, so each system asks
+Muny is not yet signed with an Apple Developer ID or a Windows certificate, so each system asks
 you to confirm the first time. You only do this once.
 
-- **macOS 15 or later:** open Numy, choose **Done** when macOS says it could not verify the app,
+- **macOS 15 or later:** open Muny, choose **Done** when macOS says it could not verify the app,
   then go to **System Settings → Privacy & Security**, scroll to **Security**, and choose
   **Open Anyway**.
-- **macOS 11 to 14:** Control-click Numy in Applications and choose **Open**, then **Open** again.
+- **macOS 11 to 14:** Control-click Muny in Applications and choose **Open**, then **Open** again.
 - **Windows:** if "Windows protected your PC" appears, choose **More info**, then **Run anyway**.
 
 The steps in full, and a one-line Terminal alternative, are in [docs/FIRST_LAUNCH.md](docs/FIRST_LAUNCH.md).
@@ -33,7 +33,7 @@ The steps in full, and a one-line Terminal alternative, are in [docs/FIRST_LAUNC
 ## What it looks like
 
 <p align="center">
-  <img src="docs/screenshots/sheet-dark-macos.png" alt="A sheet in Numy on macOS, dark theme: a trip budget, percentages, unit conversions, equations, live prices, and three lines in plain English with how each was read." width="760">
+  <img src="docs/screenshots/sheet-dark-macos.png" alt="A sheet in Muny on macOS, dark theme: a trip budget, percentages, unit conversions, equations, live prices, and three lines in plain English with how each was read." width="760">
 </p>
 
 <p align="center">
@@ -103,7 +103,7 @@ then tickers. Write `$AAPL` to say "ticker" outright.
 
 ## Live prices
 
-Everything works the moment you install Numy, with no account and no key.
+Everything works the moment you install Muny, with no account and no key.
 
 | What               | Where it comes from                                                                                                                                                                                    |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -114,10 +114,10 @@ Everything works the moment you install Numy, with no account and no key.
 **About share and index prices.** They come from Yahoo Finance's public feed, and you should
 know what that is. The feed is unofficial: Yahoo does not document it, its terms do not permit
 automated access without permission, prices may be delayed, and it can stop working without
-notice. Numy asks it as little as it can — once a minute at most, less when a market is closed —
+notice. Muny asks it as little as it can — once a minute at most, less when a market is closed —
 and when it does not answer you see the last saved price, marked as out of date.
 
-If it keeps failing, Numy suggests the dependable alternative: a free API key from
+If it keeps failing, Muny suggests the dependable alternative: a free API key from
 [Finnhub](https://finnhub.io), [Twelve Data](https://twelvedata.com) or
 [Alpha Vantage](https://www.alphavantage.co), added in Settings → Live data. A key is stored in
 your system keychain and is always used first. You can switch the Yahoo feed off in the same
@@ -125,18 +125,18 @@ place.
 
 Every live value carries a small dot. Hover over it for the source, the time of the price and
 whether the market is open. Prices refresh every minute while the window is in front (you can
-change that), and ⌘R / Ctrl+R refreshes at once. With no network, Numy shows the last price it
+change that), and ⌘R / Ctrl+R refreshes at once. With no network, Muny shows the last price it
 saved, clearly marked as out of date — never a blank and never an old number passed off as new.
 
 <p align="center">
   <img src="docs/screenshots/live-price.png" alt="Hovering over a live value shows full precision, the source and the time." width="760">
 </p>
 
-Prices may be delayed. Nothing in Numy is investment advice.
+Prices may be delayed. Nothing in Muny is investment advice.
 
 ## Plain English, with your own AI key
 
-If you add an [Anthropic API key](https://platform.claude.com) in Settings → AI assist, Numy can
+If you add an [Anthropic API key](https://platform.claude.com) in Settings → AI assist, Muny can
 read lines the calculator cannot:
 
 ```text
@@ -148,13 +148,13 @@ monthly payment on 400k at 6.5% over 30 years     $2,528.27
     AI  read as: pmt(400k, 6.5%, 30 years)
 ```
 
-The model is a translator, never a calculator. It turns your line into one of Numy's own
-expressions, which is shown beside the line; Numy then works out the number, so the answer is
+The model is a translator, never a calculator. It turns your line into one of Muny's own
+expressions, which is shown beside the line; Muny then works out the number, so the answer is
 exact and you can see how it was reached. Press Tab, or click the reading, to replace your line
 with it.
 
 - **It cannot invent numbers.** A reading is thrown away unless every number in it is one you
-  wrote, in figures or in words. Prices and exchange rates always come from Numy's own sources.
+  wrote, in figures or in words. Prices and exchange rates always come from Muny's own sources.
 - **What is sent:** the one line, after you pause typing, and the _names_ of the variables and
   functions on your sheet. Never their values, never other lines. It goes straight from your
   computer to Anthropic using your key; usage is billed to your Anthropic account.
@@ -168,7 +168,7 @@ so the feature was tested against a local stand-in for the API. With a key, this
 round-trip time for all three models through the real app:
 
 ```bash
-ANTHROPIC_API_KEY=… node scripts/llm-latency.mjs --app /Applications/Numy.app
+ANTHROPIC_API_KEY=… node scripts/llm-latency.mjs --app /Applications/Muny.app
 ```
 
 ## Shortcuts
@@ -195,7 +195,7 @@ The same on both systems, with ⌘ on a Mac and Ctrl on Windows.
 
 ## Privacy
 
-No telemetry, no analytics, no account. Numy contacts only:
+No telemetry, no analytics, no account. Muny contacts only:
 
 - the price sources above, with the currency codes and ticker symbols on your sheet;
 - GitHub, to look for a new version;
@@ -209,8 +209,8 @@ Windows Credential Manager and are never written to a file or shown again.
 You need Node 22 or later and a stable Rust toolchain from [rustup.rs](https://rustup.rs).
 
 ```bash
-git clone https://github.com/yzyfw6m92g-a11y/numy.git
-cd numy
+git clone https://github.com/yzyfw6m92g-a11y/muny.git
+cd muny
 npm install
 npm run dev                     # run the app with live reload
 npm run tauri -- build          # build an installer for this computer
@@ -221,14 +221,14 @@ npm run tauri -- build          # build an installer for this computer
 ```bash
 npm run check                   # formatting, lint, types, unit tests
 npm run test:visual             # every key screen in WebKit and Chromium, compared
-node scripts/e2e.mjs --app apps/desktop/src-tauri/target/debug/numy   # the real app, end to end
+node scripts/e2e.mjs --app apps/desktop/src-tauri/target/debug/muny   # the real app, end to end
 ```
 
 ## How it is tested
 
 - **More than 800 golden cases** (`packages/engine/test/golden.txt`), one `expression → result` per
   line, run on macOS and Windows on every change.
-- **The two web engines are compared.** macOS shows Numy with WebKit and Windows with Chromium,
+- **The two web engines are compared.** macOS shows Muny with WebKit and Windows with Chromium,
   so every key screen is rendered in both and must match within a pixel in layout.
 - **The real app is driven end to end** on macOS and Windows runners: the sheet above, quick
   entry, the tray, sheets and exports, the keypad, launch at login, and AI assist against a
@@ -244,7 +244,7 @@ node scripts/e2e.mjs --app apps/desktop/src-tauri/target/debug/numy   # the real
 - Exchange rates: European Central Bank, through Frankfurter. Company names: the Nasdaq Trader
   symbol directory. Full list in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Numy is a new, independent project. It is not affiliated with Numi, Soulver or any other
+Muny is a new, independent project. It is not affiliated with Numi, Soulver or any other
 calculator app.
 
 [MIT licence](LICENSE) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)

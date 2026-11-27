@@ -1,4 +1,4 @@
-import { evaluateSheet, type LineResult } from "@numy/engine";
+import { evaluateSheet, type LineResult } from "@muny/engine";
 import { render } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { backend } from "./backend";

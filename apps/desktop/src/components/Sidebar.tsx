@@ -159,8 +159,8 @@ export function Sidebar() {
       search.current?.focus();
       search.current?.select();
     };
-    window.addEventListener("numy:search", focus);
-    return () => window.removeEventListener("numy:search", focus);
+    window.addEventListener("muny:search", focus);
+    return () => window.removeEventListener("muny:search", focus);
   }, []);
 
   const list = docs.value;

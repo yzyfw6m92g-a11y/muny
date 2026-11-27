@@ -1,4 +1,4 @@
-# Numy golden corpus
+# Muny golden corpus
 #
 # One case per line:   expression → expected result
 #

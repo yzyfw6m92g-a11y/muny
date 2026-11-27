@@ -176,7 +176,7 @@ for (const size of [16, 32, 64, 128, 256, 512, 1024]) {
   mac[size] = await png(iconSvg(size, { margin: APPLE_GRID_MARGIN }));
 }
 if (process.platform === "darwin") {
-  const tmp = mkdtempSync(join(tmpdir(), "numy-iconset-"));
+  const tmp = mkdtempSync(join(tmpdir(), "muny-iconset-"));
   const iconset = join(tmp, "icon.iconset");
   mkdirSync(iconset);
   for (const pt of [16, 32, 128, 256, 512]) {

@@ -159,7 +159,7 @@ if (run("stocks", ["--plan", join(plans, "stocks.json")])) {
 if (run("shell", ["--plan", join(plans, "shell.json")])) {
   const shell = json("shell", "shell.json");
   equal(shell.tray, true, "tray icon exists");
-  if (!windows) equal(shell.menus, ["Numy", "File", "Edit", "View", "Window", "Help"], "menu bar");
+  if (!windows) equal(shell.menus, ["Muny", "File", "Edit", "View", "Window", "Help"], "menu bar");
   equal(shell.hotkey?.registered, true, "global shortcut registers");
   equal(shell.quick?.shown, true, "quick entry appears");
   equal(shell.quick?.state?.result, "150 min", "quick entry answer");

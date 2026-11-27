@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: First launch on macOS or Windows
-    url: https://github.com/yzyfw6m92g-a11y/numy/blob/main/docs/FIRST_LAUNCH.md
-    about: What to do when the system asks whether to open Numy.
+    url: https://github.com/yzyfw6m92g-a11y/muny/blob/main/docs/FIRST_LAUNCH.md
+    about: What to do when the system asks whether to open Muny.

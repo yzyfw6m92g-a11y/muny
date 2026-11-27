@@ -1,5 +1,5 @@
 import { signal } from "@preact/signals";
-import type { PriceBook, QuoteState } from "@numy/engine";
+import type { PriceBook, QuoteState } from "@muny/engine";
 import { backend } from "../backend";
 import { settings } from "./settings";
 

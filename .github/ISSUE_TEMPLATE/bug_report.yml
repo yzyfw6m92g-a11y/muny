@@ -9,14 +9,14 @@ body:
       description: For a wrong answer, paste the line exactly as you typed it and the result you got.
       placeholder: |
         I typed:      20% of 150
-        Numy showed:  …
+        Muny showed:  …
         I expected:   30
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Numy version
+      label: Muny version
       description: Settings → About.
       placeholder: "1.0.0"
     validations:

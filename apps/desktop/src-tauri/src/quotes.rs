@@ -1222,7 +1222,7 @@ mod tests {
             .unwrap();
         runtime.block_on(async {
             let client = reqwest::Client::builder()
-                .user_agent("Mozilla/5.0 (compatible; Numy-smoke-test/1.0)")
+                .user_agent("Mozilla/5.0 (compatible; Muny-smoke-test/1.0)")
                 .timeout(Duration::from_secs(9))
                 .connect_timeout(Duration::from_secs(5))
                 .build()

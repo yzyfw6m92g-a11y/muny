@@ -1,9 +1,9 @@
 {
-  "name": "Numy",
-  "slug": "numy",
+  "name": "Muny",
+  "slug": "muny",
   "tagline": "Type math on the left, get answers on the right. Live prices included.",
   "githubOwner": "yzyfw6m92g-a11y",
-  "repo": "numy",
-  "identifier": "io.github.yzyfw6m92g-a11y.numy",
-  "version": "1.0.1"
+  "repo": "muny",
+  "identifier": "io.github.yzyfw6m92g-a11y.muny",
+  "version": "1.0.0"
 }

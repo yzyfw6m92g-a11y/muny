@@ -46,7 +46,7 @@ const LINES = [
 ];
 const runs = Math.max(2, Math.min(LINES.length, Number(arg("runs", "6"))));
 
-const out = mkdtempSync(join(tmpdir(), "numy-latency-"));
+const out = mkdtempSync(join(tmpdir(), "muny-latency-"));
 const plan = {
   steps: [
     ...MODELS.map((model) => ({

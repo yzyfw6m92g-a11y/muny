@@ -1,4 +1,4 @@
-import { evaluateSheet, type EvalEnv, type LineResult } from "@numy/engine";
+import { evaluateSheet, type EvalEnv, type LineResult } from "@muny/engine";
 
 // Sheets leave the app as plain text, Markdown, CSV or PDF. Every format carries the results
 // as they were on screen at the moment of export.

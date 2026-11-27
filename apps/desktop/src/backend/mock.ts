@@ -1,4 +1,4 @@
-import type { Quote, QuoteState } from "@numy/engine";
+import type { Quote, QuoteState } from "@muny/engine";
 import { LISBON_NAME, LISBON_SHEET, WELCOME_NAME, welcomeSheet } from "../data/welcome";
 import type {
   AppEvent,
@@ -110,7 +110,7 @@ export function createMockBackend(): Backend {
     saveSettings: async (value) => {
       settings = value;
     },
-    docsFolder: async () => "~/Numy",
+    docsFolder: async () => "~/Muny",
     chooseDocsFolder: async () => null,
     listDocs: async () => sorted(),
     readDoc: async (name) => docs.get(name)?.text ?? "",

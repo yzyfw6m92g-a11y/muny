@@ -1,4 +1,4 @@
-import type { QuoteState } from "@numy/engine";
+import type { QuoteState } from "@muny/engine";
 
 /** A sheet on disk: a plain UTF-8 text file in the sheets folder. */
 export interface DocMeta {

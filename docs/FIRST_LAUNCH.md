@@ -1,24 +1,24 @@
 # First launch
 
-Numy is not yet signed with an Apple Developer ID or a Windows code-signing certificate, so
+Muny is not yet signed with an Apple Developer ID or a Windows code-signing certificate, so
 both systems ask you to confirm the first time you open it. You only do this once.
 
 **macOS 15 (Sequoia) and later**
 
-1. Open the disk image and drag Numy into Applications.
-2. Open Numy. macOS says it "could not verify" the app. Choose **Done**.
+1. Open the disk image and drag Muny into Applications.
+2. Open Muny. macOS says it "could not verify" the app. Choose **Done**.
 3. Open **System Settings → Privacy & Security**, scroll down to **Security**, and choose
-   **Open Anyway** beside the message about Numy. Confirm with your password or Touch ID.
+   **Open Anyway** beside the message about Muny. Confirm with your password or Touch ID.
 
 **macOS 11 to 14**
 
-1. Open the disk image and drag Numy into Applications.
-2. In Applications, Control-click (or right-click) Numy and choose **Open**, then **Open** again.
+1. Open the disk image and drag Muny into Applications.
+2. In Applications, Control-click (or right-click) Muny and choose **Open**, then **Open** again.
 
 If you prefer the Terminal, this does the same on any version:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/Numy.app
+xattr -dr com.apple.quarantine /Applications/Muny.app
 ```
 
 **Windows 10 and 11**

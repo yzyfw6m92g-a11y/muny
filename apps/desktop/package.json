@@ -1,6 +1,6 @@
 {
-  "name": "@numy/desktop",
-  "version": "1.0.1",
+  "name": "@muny/desktop",
+  "version": "1.0.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -21,7 +21,7 @@
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
-    "@numy/engine": "*",
+    "@muny/engine": "*",
     "@pdf-lib/fontkit": "^1.1.1",
     "@preact/signals": "^2.11.4",
     "@tauri-apps/api": "^2.12.5",

@@ -1,5 +1,5 @@
 import type { Completion, CompletionContext, CompletionResult } from "@codemirror/autocomplete";
-import { currencyCatalog, FUNCTIONS, INDICES, unitCatalog, type SheetSymbol } from "@numy/engine";
+import { currencyCatalog, FUNCTIONS, INDICES, unitCatalog, type SheetSymbol } from "@muny/engine";
 import { tickerCandidates } from "../state/tickers";
 
 // Autocomplete for variables, functions, units, currencies and market symbols.

@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { EngineSettings } from "@numy/engine";
+import type { EngineSettings } from "@muny/engine";
 import { actions } from "./actions";
 import { backend } from "./backend";
 import type { ExportFormat } from "./lib/export";

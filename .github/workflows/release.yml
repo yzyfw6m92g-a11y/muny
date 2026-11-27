@@ -79,7 +79,7 @@ jobs:
       - name: Run the release build end to end
         run: |
           node scripts/e2e.mjs \
-            --app apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/Numy.app \
+            --app apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/Muny.app \
             --out e2e
       # Pictures for a human to look at: the disk image as Finder shows it, and the app started
       # the ordinary way with its icon in the Dock. Never a reason to fail a release.
@@ -88,16 +88,16 @@ jobs:
         run: |
           mkdir -p e2e/installer/out
           bundle=apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle
-          hdiutil attach "$(ls "$bundle"/dmg/*.dmg | head -1)" -mountpoint /Volumes/NumyShot
-          open /Volumes/NumyShot
+          hdiutil attach "$(ls "$bundle"/dmg/*.dmg | head -1)" -mountpoint /Volumes/MunyShot
+          open /Volumes/MunyShot
           sleep 8
           screencapture -x e2e/installer/out/disk-image-window.png
           osascript -e 'tell application "Finder" to close every window' || true
-          hdiutil detach /Volumes/NumyShot || true
-          open "$bundle/macos/Numy.app"
+          hdiutil detach /Volumes/MunyShot || true
+          open "$bundle/macos/Muny.app"
           sleep 10
           screencapture -x e2e/installer/out/app-in-dock.png
-          pkill -x numy || true
+          pkill -x muny || true
       - name: Collect the files to publish
         run: node scripts/release-tools.mjs collect macos dist-release
       - uses: actions/upload-artifact@v7
@@ -138,7 +138,7 @@ jobs:
         run: npm run tauri -- build
       - name: Run the release build end to end
         shell: bash
-        run: node scripts/e2e.mjs --app apps/desktop/src-tauri/target/release/numy.exe --out e2e
+        run: node scripts/e2e.mjs --app apps/desktop/src-tauri/target/release/muny.exe --out e2e
       # Pictures for a human to look at: the installer's first two pages, with its artwork.
       - name: Photograph the installer
         continue-on-error: true

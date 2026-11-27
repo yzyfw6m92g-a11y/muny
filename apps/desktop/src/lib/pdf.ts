@@ -87,7 +87,7 @@ export async function buildPdf(
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
-  const appName = options.appName ?? "Numy";
+  const appName = options.appName ?? "Muny";
   doc.setTitle(title);
   doc.setCreator(appName);
   doc.setProducer(appName);

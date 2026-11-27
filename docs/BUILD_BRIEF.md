@@ -1,5 +1,7 @@
 # Numy — build brief
 
+> The app was renamed **Muny** on 2026-11-27 (see `STATUS.md`). This brief keeps the working name it was written with.
+
 You are building and shipping a desktop app from an empty folder. Read this whole brief once, then work the loop in §2 until every box in §12 is checked and verified. This file is the spec: keep it in the repo as `docs/BUILD_BRIEF.md`.
 
 ## 0. Project constants

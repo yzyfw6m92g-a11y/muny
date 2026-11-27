@@ -1,4 +1,4 @@
-import type { LineResult, Quote } from "@numy/engine";
+import type { LineResult, Quote } from "@muny/engine";
 import { priceStatus } from "../state/prices";
 
 const MARKET: Record<NonNullable<Quote["market"]>, string> = {

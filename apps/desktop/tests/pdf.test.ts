@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS } from "@numy/engine";
+import { DEFAULT_SETTINGS } from "@muny/engine";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PDFDocument } from "pdf-lib";

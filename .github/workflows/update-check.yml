@@ -34,25 +34,25 @@ jobs:
           node-version: 24
       - name: Install the older version from its disk image
         run: |
-          gh release download "v$FROM" --repo "$GITHUB_REPOSITORY" --pattern "Numy_macOS_universal.dmg" --dir dl
-          hdiutil attach dl/Numy_macOS_universal.dmg -nobrowse -readonly -mountpoint /Volumes/NumyInstall
-          ls -la /Volumes/NumyInstall
-          cp -R /Volumes/NumyInstall/Numy.app /Applications/
-          hdiutil detach /Volumes/NumyInstall
-          installed=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" /Applications/Numy.app/Contents/Info.plist)
+          gh release download "v$FROM" --repo "$GITHUB_REPOSITORY" --pattern "Muny_macOS_universal.dmg" --dir dl
+          hdiutil attach dl/Muny_macOS_universal.dmg -nobrowse -readonly -mountpoint /Volumes/MunyInstall
+          ls -la /Volumes/MunyInstall
+          cp -R /Volumes/MunyInstall/Muny.app /Applications/
+          hdiutil detach /Volumes/MunyInstall
+          installed=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" /Applications/Muny.app/Contents/Info.plist)
           echo "Installed: $installed"
           test "$installed" = "$FROM"
       - name: Let the app find and install the update
         run: |
-          node scripts/selftest.mjs --app /Applications/Numy.app \
+          node scripts/selftest.mjs --app /Applications/Muny.app \
             --plan apps/desktop/tests/selftest/update.json --out update --updates --timeout 240
           cat update/out/update.json
       - name: The newer version is now installed, and runs
         run: |
-          installed=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" /Applications/Numy.app/Contents/Info.plist)
+          installed=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" /Applications/Muny.app/Contents/Info.plist)
           echo "Installed after the update: $installed"
           test "$installed" = "$TO"
-          node scripts/selftest.mjs --app /Applications/Numy.app --out after --timeout 150
+          node scripts/selftest.mjs --app /Applications/Muny.app --out after --timeout 150
           node -e '
             const r = require("./after/out/results.json");
             console.log("Running:", r.app.version);
@@ -81,9 +81,9 @@ jobs:
       - name: Install the older version with its installer
         shell: pwsh
         run: |
-          gh release download "v$env:FROM" --repo "$env:GITHUB_REPOSITORY" --pattern "Numy_Windows_x64-setup.exe" --dir dl
-          Start-Process -FilePath "dl\Numy_Windows_x64-setup.exe" -ArgumentList "/S" -Wait
-          $exe = Join-Path $env:LOCALAPPDATA "Numy\numy.exe"
+          gh release download "v$env:FROM" --repo "$env:GITHUB_REPOSITORY" --pattern "Muny_Windows_x64-setup.exe" --dir dl
+          Start-Process -FilePath "dl\Muny_Windows_x64-setup.exe" -ArgumentList "/S" -Wait
+          $exe = Join-Path $env:LOCALAPPDATA "Muny\muny.exe"
           if (-not (Test-Path $exe)) { throw "Not installed at $exe" }
           $version = (Get-Item $exe).VersionInfo.ProductVersion
           Write-Host "Installed: $version"
@@ -91,7 +91,7 @@ jobs:
       - name: Let the app find and install the update
         shell: pwsh
         run: |
-          $exe = Join-Path $env:LOCALAPPDATA "Numy\numy.exe"
+          $exe = Join-Path $env:LOCALAPPDATA "Muny\muny.exe"
           # The installer takes over and ends the app, so its exit code is not the test.
           node scripts/selftest.mjs --app "$exe" --plan apps/desktop/tests/selftest/update.json --out update --updates --timeout 240
           if (Test-Path update\out\update.json) { Get-Content update\out\update.json }
@@ -99,7 +99,7 @@ jobs:
       - name: The newer version is now installed
         shell: pwsh
         run: |
-          $exe = Join-Path $env:LOCALAPPDATA "Numy\numy.exe"
+          $exe = Join-Path $env:LOCALAPPDATA "Muny\muny.exe"
           $version = ""
           foreach ($try in 1..60) {
             if (Test-Path $exe) { $version = (Get-Item $exe).VersionInfo.ProductVersion }

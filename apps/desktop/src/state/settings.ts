@@ -1,5 +1,5 @@
 import { computed, effect, signal } from "@preact/signals";
-import { CURRENCIES, DEFAULT_SETTINGS, type EngineSettings } from "@numy/engine";
+import { CURRENCIES, DEFAULT_SETTINGS, type EngineSettings } from "@muny/engine";
 import { backend } from "../backend";
 
 export type KeypadLayout = "basic" | "scientific" | "programmer";

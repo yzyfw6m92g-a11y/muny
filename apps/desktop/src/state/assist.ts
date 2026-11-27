@@ -1,5 +1,5 @@
 import { signal } from "@preact/signals";
-import { usesOnlyNumbersFrom, type SheetResult } from "@numy/engine";
+import { usesOnlyNumbersFrom, type SheetResult } from "@muny/engine";
 import { backend } from "../backend";
 import { settings } from "./settings";
 import { showToast } from "./ui";
