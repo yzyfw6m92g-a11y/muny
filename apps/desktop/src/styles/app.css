@@ -1199,8 +1199,9 @@ body.quick #app {
   background: var(--bg);
   height: 100vh;
 }
-/* The window itself is rounded by the system (12 px on macOS, 8 px on Windows 11); the border
-   follows the same curve so that it is not cut off at the corners. */
+/* On macOS the window is rounded to 12 px and the border follows the same curve. On Windows the
+   system rounds the window itself (Windows 11) or leaves it square (Windows 10 and Server), so
+   the border stays square there and is never left curving inside a square window. */
 .quick-box {
   height: 100vh;
   display: grid;
@@ -1211,7 +1212,7 @@ body.quick #app {
   overflow: hidden;
 }
 [data-platform="windows"] .quick-box {
-  border-radius: 8px;
+  border-radius: 0;
 }
 .quick-row {
   display: flex;
