@@ -5,15 +5,23 @@ This file plus `git log` is the complete state of the build. The spec is
 first unchecked milestone item, build it, verify it the way a user would, commit, push, update
 this file. A box is checked only with evidence beside it.
 
-Last updated: 2026-11-27 (milestone 1 in progress)
+Last updated: 2026-11-27 (milestones 1, 2 and 4 done; next: 3 — sheet UI)
 
 ## Milestones
 
-- [ ] **1. Setup** — toolchain, scaffold, git, public repo, CI skeleton, `STATUS.md`.
-- [ ] **2. Engine core** — arithmetic, precision, variables, golden-corpus harness.
+- [x] **1. Setup** — toolchain, scaffold, git, public repo, CI skeleton, `STATUS.md`.
+      _Evidence: Rust 1.100 via rustup; https://github.com/yzyfw6m92g-a11y/numy is public; first CI run
+      45950669863 green (lint, types, tests on macOS + Windows, debug builds on both)._
+- [x] **2. Engine core** — arithmetic, precision, variables, golden-corpus harness.
+      _Evidence: `npm run test:engine` → 688 tests pass; `packages/engine/test/golden.txt` holds 739
+      cases; `test/sheet.test.ts` proves incremental re-evaluation; `test/perf.test.ts` keeps a
+      keystroke in a 500-line sheet under 8 ms._
 - [ ] **3. Sheet UI and design system** — editor, result column, tokens, themes, fonts, title bar.
-- [ ] **4. Engine breadth** — percentages, units, currencies, dates and time zones, bases,
+- [x] **4. Engine breadth** — percentages, units, currencies, dates and time zones, bases,
       aggregates, functions, finance helpers.
+      _Evidence: corpus sections percentages, bases and bitwise, length … css units, currency
+      formatting/conversion, live prices, dates, times and zones, finance all pass (same test run).
+      Done ahead of milestone 3 — see Decisions._
 - [ ] **5. Solver.**
 - [ ] **6. Live prices** — providers, cache, staleness UI, settings.
 - [ ] **7. LLM assist.**

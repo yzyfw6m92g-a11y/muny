@@ -1,0 +1,874 @@
+# Numy golden corpus
+#
+# One case per line:   expression → expected result
+#
+#   expr → text      the line must show exactly this result
+#   expr →           the line must show nothing (prose, unfinished input, a definition)
+#   expr → !text     the line must be flagged invalid, with a reason containing "text"
+#   expr → (pending) the line is waiting for live prices
+#
+# "## name" starts a section; other lines starting with "#" are comments.
+# "@set key=value" changes settings for the cases that follow, "@reset" restores the defaults.
+# "@sheet" … "@end" is a multi-line sheet evaluated top to bottom; inside it every line is
+# sheet content (so "#" is a header) and lines without an arrow carry no expectation.
+#
+# The clock is fixed at Friday 27 Nov 2026, 10:00 in New York, and live prices come from
+# test/fixtures.ts (EUR 1.10, GBP 1.25, JPY 0.0064, BTC 95000, ETH 3200, AAPL 230, MSFT 420,
+# NVDA 140, S&P 500 6000.5, …). Expected values were worked out by hand or with an independent
+# calculator. Never loosen an expectation to make a failing case pass.
+
+## arithmetic
+1 + 2 → 3
+7 - 10 → -3
+6 * 7 → 42
+1 / 4 → 0.25
+2 + 3 * 4 → 14
+(2 + 3) * 4 → 20
+10 - 4 - 3 → 3
+100 / 10 / 5 → 2
+2 ^ 10 → 1,024
+2 ^ 3 ^ 2 → 512
+-2 ^ 2 → -4
+(-2) ^ 2 → 4
+2 ^ -1 → 0.5
+2 ** 8 → 256
+10 / 4 → 2.5
+7 mod 3 → 1
+-7 mod 3 → 2
+17 mod 5 → 2
+10 % 3 → 1
+5! → 120
+0! → 1
+10! → 3,628,800
+3! + 4! → 30
+3(4 + 1) → 15
+(1 + 2)(3 + 4) → 21
+2 pi → 6.28
+6 / 2(1 + 2) → 1
+1,000 + 1 → 1,001
+1,234,567.89 * 2 → 2,469,135.78
+1_000_000 / 4 → 250,000
+5k → 5,000
+2.5M → 2,500,000
+5M → 5,000,000
+2bn → 2,000,000,000
+3 billion → 3,000,000,000
+1.5 million / 2 → 750,000
+2 dozen → 24
+3 hundred → 300
+5 thousand + 1 → 5,001
+400k * 2 → 800,000
+8 plus 4 → 12
+8 minus 4 → 4
+8 times 4 → 32
+8 divided by 4 → 2
+8 multiplied by 4 → 32
+5² → 25
+2³ → 8
+3 squared → 9
+3 cubed → 27
+√16 → 4
+2√9 → 6
+7 × 6 → 42
+84 ÷ 2 → 42
+10 − 4 → 6
+1e3 → 1,000
+1.5e-3 → 0.0015
+2e → 5.44
+.5 + .25 → 0.75
+007 → 7
+-(3 + 4) → -7
+--5 → 5
++5 → 5
+2 * -3 → -6
+5 squared plus 3 → 28
+
+## precision
+0.1 + 0.2 → 0.3
+0.3 - 0.1 → 0.2
+1.1 * 1.1 → 1.21
+0.1 * 3 → 0.3
+1 / 3 * 3 → 1
+10 / 3 * 3 → 10
+sqrt(2) ^ 2 → 2
+1.005 * 1000 → 1,005
+2.675 * 100 → 267.5
+0.57 * 100 → 57
+4.35 * 100 → 435
+1.15 + 2.30 → 3.45
+1 - 0.9 → 0.1
+0.1 + 0.7 → 0.8
+(0.1 + 0.2) * 10 → 3
+9007199254740993 + 1 → 9,007,199,254,740,994
+2 ^ 64 → 18,446,744,073,709,551,616
+2 ^ 100 → 1.2677e30
+2 ^ 69 → 590,295,810,358,705,651,712
+123456789 * 987654321 → 121,932,631,112,635,269
+100! → 9.3326e157
+170! → 7.2574e306
+0.000001 * 0.000001 → 1e-12
+1 / 3 → 0.333
+2 / 3 → 0.667
+1 / 7 → 0.143
+1 / 8 → 0.125
+22 / 7 → 3.14
+100 / 3 → 33.33
+0.000123456 → 0.000123
+123.456 → 123.46
+1234.5678 → 1,234.57
+0.999 → 0.999
+0.9999 → 1
+99.999 → 100
+0 / 5 → 0
+-0.004 * 0 → 0
+
+## rounding
+round(2.5) → 3
+round(-2.5) → -3
+round(3.14159, 2) → 3.14
+round(2.675, 2) → 2.68
+round(1234.5, -2) → 1,200
+floor(3.7) → 3
+floor(-3.2) → -4
+ceil(3.2) → 4
+ceil(-3.7) → -3
+trunc(-3.7) → -3
+abs(-5) → 5
+sign(-3) → -1
+round(3.7 km) → 4 km
+
+## scientific
+sqrt(16) → 4
+sqrt(2) → 1.41
+cbrt(27) → 3
+cbrt(-8) → -2
+root(32, 5) → 2
+(-8)^(1/3) → -2
+sqrt(-4) → !no real value
+(-8)^0.5 → !no real value
+ln(e) → 1
+ln(1) → 0
+ln(0) → !positive
+log(100) → 2
+log(1000) → 3
+log2(8) → 3
+log(8, 2) → 3
+log10(0.001) → -3
+exp(0) → 1
+exp(1) → 2.72
+pi → 3.14
+π → 3.14
+e → 2.72
+phi → 1.62
+tau → 6.28
+sin(0) → 0
+sin(pi) → 0
+cos(pi) → -1
+sin(pi/2) → 1
+cos(0) → 1
+tan(pi/4) → 1
+sin(30°) → 0.5
+cos(60°) → 0.5
+tan(45°) → 1
+sin(30 deg) → 0.5
+sin(90°) → 1
+cos(90°) → 0
+tan(90°) → !undefined
+sin(30°) + sqrt(16) → 4.5
+2 * sin(pi/6) → 1
+asin(1) → 1.57
+acos(1) → 0
+atan(1) → 0.785
+asin(2) → !no value
+sinh(0) → 0
+cosh(0) → 1
+tanh(0) → 0
+sec(0) → 1
+sin 30° → 0.5
+sqrt 16 → 4
+sqrt 16 + 9 → 13
+log 100 → 2
+ln e → 1
+square root of 81 → 9
+cube root of 27 → 3
+min(3, 1, 2) → 1
+max(3, 1, 2) → 3
+min(1,2) → 1
+max(10,200) → 200
+max(1,000, 2,000) → 2,000
+sum(1, 2, 3) → 6
+avg(2, 4, 6) → 4
+mean(1, 2) → 1.5
+median(5, 1, 3) → 3
+median(4, 1, 3, 2) → 2.5
+hypot(3, 4) → 5
+atan2(1, 1) → 0.785
+gcd(12, 18) → 6
+lcm(4, 6) → 12
+nCr(5, 2) → 10
+nPr(5, 2) → 20
+5 choose 2 → 10
+choose(10, 3) → 120
+fact(6) → 720
+5.5! → !whole
+(-1)! → !negative
+min(1 km, 500 m) → 500 m
+@set angle=deg
+sin(30) → 0.5
+cos(60) → 0.5
+asin(0.5) → 30°
+atan(1) → 45°
+acos(0) → 90°
+sin(pi rad) → 0
+@reset
+
+## variables
+@sheet
+x = 12 → 12
+y = x^2 / 3 → 48
+x + y → 60
+2x → 24
+x y → 576
+3z + 1 → !Unknown name
+x = x + 1 → 13
+x → 13
+@end
+@sheet
+rate = 0.08 → 0.08
+price = 250 → 250
+price * (1 + rate) → 270
+Price →
+@end
+@sheet
+m = 5 → 5
+3 m → 15
+@end
+@sheet
+total = 100 → 100
+total * 2 → 200
+@end
+@sheet
+tax = 8% → 8%
+$100 + tax → $108.00
+tax of 250 → 20
+@end
+@sheet
+width = 3 m → 3 m
+height = 250 cm → 250 cm
+width * height → 7.5 m²
+width + height in cm → 550 cm
+@end
+@sheet
+a = 1/0 → !Division by zero
+a + 1 → !no value
+b = 2 → 2
+b + 1 → 3
+@end
+
+## functions
+@sheet
+f(x) = 2x^2 + 3x - 5 →
+f(4) → 39
+f(0) → -5
+g(a, b) = a^2 + b^2 →
+g(3, 4) → 25
+h(t) = f(t) + 1 →
+h(1) → 1
+f(1, 2) → !takes 1 argument
+k(x) = x * c →
+c = 10 → 10
+k(2) → 20
+area(r) = pi r^2 →
+area(2) → 12.57
+double(n) = 2n →
+double(double(3)) → 12
+f →
+@end
+@sheet
+tip(bill, pct) = bill * pct →
+tip($80, 15%) → $12.00
+c2f(c) = c * 9/5 + 32 →
+c2f(100) → 212
+@end
+sin(x) = 0.5 → !built-in
+
+## labels, comments, headers, blocks
+@sheet
+# Budget →
+Rent: 1200 → 1,200
+Food: 450.50 → 450.5
+// a comment →
+Fun: 100 // movies → 100
+sum → 1,750.5
+avg → 583.5
+prev → 583.5
+prev * 2 → 1,167
+count → 3
+@end
+@sheet
+10 → 10
+20 → 20
+sum → 30
+5 → 5
+sum → 35
+
+sum → !nothing above
+7 → 7
+total → 7
+average → 7
+@end
+@sheet
+# First
+1 → 1
+2 → 2
+# Second
+10 → 10
+sum → 10
+prev + 1 → 11
+@end
+@sheet
+Week 1: 200 → 200
+Week 2: 250 → 250
+a note in between →
+Week 3: 50 → 50
+total → 500
+@end
+@sheet
+prev → !no result above
+5 → 5
+prev + prev → 10
+@end
+Note: remember the milk →
+Lunch: →
+
+## percentages
+20% of 150 → 30
+150 + 20% → 180
+150 - 20% → 120
+$80 - 15% → $68.00
+25 is what % of 200 → 12.5%
+25 is what percent of 200 → 12.5%
+120 is 20% of what → 600
+what % of 200 is 25 → 12.5%
+25 as a % of 200 → 12.5%
+25 as % of 200 → 12.5%
+20% of what is 30 → 150
+5% on 200 → 210
+15% off 80 → 68
+18% on $64.50 → $76.11
+110 is 10% on what → 100
+90 is 10% off what → 100
+percent change from 80 to 100 → 25%
+% change from 100 to 80 → -20%
+percentage change between 50 and 75 → 50%
+80 to 100 is what % → 25%
+50 to 25 as % → -50%
+50% → 50%
+5 % → 5%
+10% + 5% → 15%
+50% * 50% → 25%
+200 * 10% → 20
+10% * 200 → 20
+200 / 50% → 400
+0.25 as % → 25%
+0.125 in percent → 12.5%
+3/4 in % → 75%
+20 % of 150 → 30
+50% of 50% of 200 → 50
+1/3 of 90 → 30
+($64.50 + 18%) / 3 → $25.37
+100 + 10% + 10% → 121
+1000 - 10% - 5% → 855
+20% of $150 → $30.00
+150% of 20 → 30
+0.5% of 1000 → 5
+7.5% of 80 → 6
+(10 + 5)% of 200 → 30
+$50 is what % of $200 → 25%
+
+## bases and bitwise
+0xFF → 255
+0b1010 → 10
+0o17 → 15
+0xFF + 0b1010 → 265
+255 in hex → 0xFF
+255 to hex → 0xFF
+255 as hex → 0xFF
+10 in bin → 0b1010
+8 in oct → 0o10
+0xFF in bin → 0b11111111
+0b1111 in hex → 0xF
+-255 in hex → -0xFF
+255 in binary → 0b11111111
+0x10 in dec → 16
+0x1F in decimal → 31
+3.5 in hex → !whole number
+12 and 10 → 8
+12 or 3 → 15
+12 xor 10 → 6
+5 & 3 → 1
+5 | 3 → 7
+1 << 4 → 16
+256 >> 2 → 64
+1 << 10 → 1,024
+not 5 → -6
+~0 → -1
+0xFF AND 0x0F → 15
+0xF0 OR 0x0F in hex → 0xFF
+6 XOR 3 → 5
+2.5 and 1 → !whole
+123456 in sci → 1.2346e5
+0.00012 in scientific → 1.2e-4
+1e6 in sci → 1e6
+
+## length
+5 km in miles → 3.11 mi
+1 mile in km → 1.61 km
+5 km in m → 5,000 m
+100 cm in m → 1 m
+1 in in cm → 2.54 cm
+12 in in ft → 1 ft
+6 ft in m → 1.83 m
+5 ft 6 in → 5.5 ft
+5 ft 6 in in cm → 167.64 cm
+1 yard in feet → 3 ft
+1 mi in ft → 5,280 ft
+10 km + 500 m → 10.5 km
+1 m + 1 cm → 1.01 m
+3 nautical miles in km → 5.56 km
+1 light year in km → 9,460,730,472,580.8 km
+1 mm in in → 0.0394 in
+1 cm in in → 0.394 in
+1 m in mm → 1,000 mm
+2 meters in centimeters → 200 cm
+1 kilometre in metres → 1,000 m
+5 Meters → 5 m
+1 foot in inches → 12 in
+1 inch → 1 in
+70 inches in ft → 5.83 ft
+5 in → 5 in
+5 in + 3 in → 8 in
+5 km to miles → 3.11 mi
+5 km as miles → 3.11 mi
+5 km -> miles → 3.11 mi
+10 km / 4 → 2.5 km
+2 * 3 km → 6 km
+
+## mass
+1 kg in lb → 2.2 lb
+5 pounds in kg → 2.27 kg
+1 lb in oz → 16 oz
+100 g in oz → 3.53 oz
+1 stone in kg → 6.35 kg
+1 tonne in kg → 1,000 kg
+1 ton in lb → 2,000 lb
+500 mg in g → 0.5 g
+2 kg + 500 g → 2.5 kg
+1 oz in g → 28.35 g
+
+## area and volume
+1 gallon in liters → 3.79 L
+1 L in ml → 1,000 mL
+500 ml in cups → 2.11 cups
+1 cup in ml → 236.59 mL
+1 tbsp in tsp → 3 tsp
+2 pt in ml → 946.35 mL
+1 m3 in L → 1,000 L
+1 cubic meter in liters → 1,000 L
+1 fl oz in ml → 29.57 mL
+5 m * 3 m → 15 m²
+10 m² in sq ft → 107.64 ft²
+1 acre in m2 → 4,046.86 m²
+1 hectare in acres → 2.47 acres
+100 sq ft in m² → 9.29 m²
+2 m * 3 m * 4 m → 24 m³
+1 sq mi in acres → 640 acres
+1 km² in ha → 100 ha
+(3 m)^2 → 9 m²
+sqrt(16 m²) → 4 m
+20 m² / 4 m → 5 m
+100 square feet in square meters → 9.29 m²
+
+## temperature
+72 °F in °C → 22.22 °C
+100 °C in °F → 212 °F
+0 °C in K → 273.15 K
+-40 °F in °C → -40 °C
+300 K in °C → 26.85 °C
+72 F in C → 22.22 °C
+37 celsius in fahrenheit → 98.6 °F
+20 °C + 5 °C → 25 °C
+212°F in °C → 100 °C
+0 K in °C → -273.15 °C
+
+## time
+1.5 hours + 45 min → 2 h 15 min
+90 min in hours → 1.5 h
+1 h 30 min → 1 h 30 min
+2 h 15 min in min → 135 min
+1 day in hours → 24 h
+1 week in days → 7 days
+3600 s in h → 1 h
+1 year in days → 365.24 days
+45 min + 30 min → 75 min
+1 h - 15 min → 45 min
+2 weeks in days → 14 days
+36 hours in days → 1.5 days
+1 day → 1 day
+3 days → 3 days
+500 ms in s → 0.5 s
+1 hour in seconds → 3,600 s
+2 min 30 s → 2 min 30 s
+10 s + 500 ms → 10 s 500 ms
+1 decade in years → 10 years
+1 h / 4 → 0.25 h
+
+## speed and compound units
+100 km / 2 h → 50 km/h
+60 km/h * 2 h → 120 km
+60 mph in km/h → 96.56 km/h
+100 km/h in m/s → 27.78 m/s
+10 m/s in km/h → 36 km/h
+60 mph * 30 min → 30 mi
+100 mi / 50 mph → 2 h
+26.2 miles / 4 hours → 6.55 mi/h
+1 knot in km/h → 1.85 km/h
+300 km / 100 km/h → 3 h
+9.81 m/s^2 * 10 s → 98.1 m/s
+5 m/s * 10 s → 50 m
+1 km / 5 min in km/h → 12 km/h
+60 mph → 60 mph
+5 km per hour * 2 h → 10 km
+
+## data
+1 GB in MB → 1,000 MB
+1 GiB in MiB → 1,024 MiB
+1 GiB in GB → 1.07 GB
+1 MB in KiB → 976.56 KiB
+1 byte in bits → 8 bits
+1 KB in bytes → 1,000 B
+1 KiB in bytes → 1,024 B
+100 Mbps * 10 s in MB → 125 MB
+1 TB in GB → 1,000 GB
+8 Mb in MB → 1 MB
+500 GB / 100 MB → 5,000
+1 gb in mb → 1,000 MB
+2 GB + 500 MB → 2.5 GB
+10 GB / 50 Mbps in min → 26.67 min
+
+## angle
+180° in rad → 3.14 rad
+pi rad in deg → 180°
+1 turn in deg → 360°
+90 deg in rad → 1.57 rad
+100 grad in deg → 90°
+
+## energy, power, pressure
+1 kWh in J → 3,600,000 J
+1 kcal in kJ → 4.18 kJ
+1 hp in W → 745.7 W
+1 atm in psi → 14.7 psi
+1 bar in kPa → 100 kPa
+100 W * 2 h in kWh → 0.2 kWh
+1 atm in mmHg → 760 mmHg
+2 kW * 3 h in kWh → 6 kWh
+1 N * 1 m in J → 1 J
+1 J in cal → 0.239 cal
+1 BTU in J → 1,055.06 J
+60 Hz * 2 s → 120
+1 kPa in Pa → 1,000 Pa
+
+## css units
+12 pt in px → 16 px
+2 em in px → 32 px
+1 in in px → 96 px
+32 px in em → 2 em
+16 px in pt → 12 pt
+1.5 rem in px → 24 px
+@set cssbase=10
+2 em in px → 20 px
+@reset
+
+## currency formatting
+$420 * 2 → $840.00
+135 EUR * 4 → €540.00
+60 EUR * 5 → €300.00
+$1,234.5 → $1,234.50
+£10 + £5.50 → £15.50
+100 JPY * 3 → ¥300
+¥1500 → ¥1,500
+$10 / 3 → $3.33
+$0.05 * 1.5 → $0.075
+5 dollars → $5.00
+5 USD → $5.00
+5 usd → $5.00
+10 euros → €10.00
+€5 → €5.00
+5€ → €5.00
+₹500 → ₹500.00
+100 CHF → 100.00 CHF
+2.5 BTC → 2.5 BTC
+0.00012345 BTC → 0.00012345 BTC
+CA$20 → CA$20.00
+$5k → $5,000.00
+$3 million → $3,000,000.00
+-$5 → -$5.00
+$-5 → -$5.00
+$100 - $150 → -$50.00
+$50/h * 8 h → $400.00
+$1200 / 30 days → $40.00/day
+$20 * 3 + $5 → $65.00
+$10 + 5 → $15.00
+1 KWD → 1.000 KWD
+$1e6 → $1,000,000.00
+$5 * $5 → !money
+
+## currency conversion
+100 USD in EUR → €90.91
+100 EUR in USD → $110.00
+1 BTC in USD → $95,000.00
+1000 USD in BTC → 0.01052632 BTC
+1 GBP in EUR → €1.14
+$100 + €50 → $155.00
+€50 + $100 → €140.91
+1000 JPY in USD → $6.40
+1 JPY in USD → $0.0064
+100 USD in JPY → ¥15,625
+$100 in euros → €90.91
+$100 in pounds → £80.00
+5 pounds in dollars → $6.25
+100 usd to gbp → £80.00
+1 ETH in BTC → 0.03368421 BTC
+10 USD / 2 EUR → 4.55
+$100 in € → €90.91
+100 USD in USD → $100.00
+@sheet
+flights = $420 * 2 → $840.00
+hotel = 135 EUR * 4 → €540.00
+food: 60 EUR * 5 → €300.00
+sum in USD → $1,764.00
+// split three ways
+prev / 3 → $588.00
+@end
+
+## live prices
+AAPL → $230.00
+$AAPL → $230.00
+10 AAPL → $2,300.00
+10 AAPL + 5 MSFT → $4,400.00
+10 AAPL + 5 MSFT in EUR → €4,000.00
+12 NVDA in GBP → £1,344.00
+S&P 500 → 6,000.5
+s&p 500 * 2 → 12,001
+SPX → 6,000.5
+Nasdaq 100 → 21,000
+FTSE 100 → 8,300.25
+Nikkei → 39,000
+Dow Jones → 44,000.75
+AAPL / MSFT → 0.548
+AAPL in EUR → €209.09
+1 AAPL in BTC → 0.00242105 BTC
+$F → $11.50
+SHEL → £26.00
+100 SHEL in USD → $3,250.00
+ZZZZ →
+10 ZZZZ → !No price found for ZZZZ
+LOAD → (pending)
+10 LOAD + 1 → (pending)
+10 DOWN → !No price
+5 ms → 5 ms
+MS → $100.00
+5 MS → $500.00
+MO → $55.00
+3 mo → 3 months
+5 ALL → 5.00 ALL
+$ALL → $190.00
+@sheet
+AAPL = 5 → 5
+AAPL * 2 → 10
+$AAPL → $230.00
+@end
+@sheet
+shares = 10 LOAD → (pending)
+shares * 2 → (pending)
+@end
+
+## dates
+today → Fri, 27 Nov 2026
+tomorrow → Sat, 28 Nov 2026
+yesterday → Thu, 26 Nov 2026
+now → Fri, 27 Nov 2026, 10:00 am
+today + 3 weeks → Fri, 18 Dec 2026
+today + 1 day → Sat, 28 Nov 2026
+today - 30 days → Wed, 28 Oct 2026
+today + 1 month → Sun, 27 Dec 2026
+today + 1 year → Sat, 27 Nov 2027
+today + 3 → Mon, 30 Nov 2026
+days until 25 Dec → 28 days
+days until Dec 25 → 28 days
+weeks until 25 Dec → 4 weeks
+days since 1 Jan → 330 days
+days until 1 Jan → 35 days
+days between 1 Jan 2026 and 31 Dec 2026 → 364 days
+25 Dec 2026 - today → 28 days
+25 Dec - today → 28 days
+2026-12-25 - 2026-11-27 → 28 days
+2026-12-25 → Fri, 25 Dec 2026
+25 Dec 2026 → Fri, 25 Dec 2026
+25th December 2026 → Fri, 25 Dec 2026
+December 25, 2026 → Fri, 25 Dec 2026
+Dec 25 → Fri, 25 Dec 2026
+1 Jan 2027 → Fri, 1 Jan 2027
+31 Jan 2026 + 1 month → Sat, 28 Feb 2026
+29 Feb 2024 + 1 year → Fri, 28 Feb 2025
+29 Feb 2026 → !doesn't exist
+28 Feb 2024 + 1 day → Thu, 29 Feb 2024
+31 Dec 2026 + 1 day → Fri, 1 Jan 2027
+3 weeks from now → Fri, 18 Dec 2026, 10:00 am
+2 days ago → Wed, 25 Nov 2026
+in 3 weeks → Fri, 18 Dec 2026
+3 days after 25 Dec 2026 → Mon, 28 Dec 2026
+2 weeks before 25 Dec 2026 → Fri, 11 Dec 2026
+next friday → Fri, 4 Dec 2026
+last monday → Mon, 23 Nov 2026
+monday → Mon, 30 Nov 2026
+next week → Fri, 4 Dec 2026
+next month → Sun, 27 Dec 2026
+today + 36 hours → Sat, 28 Nov 2026, 12:00 pm
+now + 2 hours → Fri, 27 Nov 2026, 12:00 pm
+today as iso → 2026-11-27
+now in iso → 2026-11-27 10:00:00
+now as unix → 1795791600
+1795791600 as date → Fri, 27 Nov 2026, 10:00 am
+0 as date → Wed, 31 Dec 1969, 7:00 pm
+today * 2 → !can't be multiplied
+today + tomorrow → !can't be added
+
+## times and zones
+3pm → 3:00 pm
+3:30 pm → 3:30 pm
+15:45 → 3:45 pm
+3pm + 2 hours → 5:00 pm
+5pm - 9am → 8 h
+5:30pm - 9am → 8 h 30 min
+noon → 12:00 pm
+midnight → 12:00 am
+3pm in Tokyo → Sat 5:00 am Tokyo
+3pm in London → 8:00 pm London
+3pm Tokyo in London → Sat 6:00 am London
+3pm PST in EST → 6:00 pm EST
+3pm EST → 3:00 pm EST
+now in Tokyo → Sat, 28 Nov 2026, 12:00 am Tokyo
+now in UTC → Fri, 27 Nov 2026, 3:00 pm UTC
+time in London → 3:00 pm London
+Tokyo time → Sat 12:00 am Tokyo
+noon in Paris → 6:00 pm Paris
+3pm in New York → 3:00 pm New York
+tomorrow at 3pm → Sat, 28 Nov 2026, 3:00 pm
+25 Dec 2026 at 9am → Fri, 25 Dec 2026, 9:00 am
+3pm UTC+2 → 3:00 pm UTC+2
+9am in UTC+5:30 → 7:30 pm UTC+5:30
+time until tomorrow at 3pm → 29 h
+time until 25 Dec → 28 days
+@set time=24h
+3pm → 15:00
+now → Fri, 27 Nov 2026, 10:00
+3pm in Tokyo → Sat 05:00 Tokyo
+@reset
+@set tz=Europe/Berlin
+now → Fri, 27 Nov 2026, 4:00 pm
+3pm in New York → 9:00 am New York
+28 Mar 2026 + 1 day → Sun, 29 Mar 2026
+29 Mar 2026 at 12:00 - 28 Mar 2026 at 12:00 → 23 h
+@reset
+
+## number formats and settings
+@set tsep=. dsep=,
+1.234,5 + 1 → 1.235,5
+0,1 + 0,2 → 0,3
+1/4 → 0,25
+max(1,5; 2) → 2
+$1234,5 → $1.234,50
+@reset
+@set tsep=space
+1 000 000 + 1 → 1 000 001
+@reset
+@set tsep=none
+1000 * 1000 → 1000000
+@reset
+@set decimals=4
+1/3 → 0.3333
+pi → 3.1416
+$10/3 → $3.33
+@reset
+@set decimals=0
+2.5 → 3
+7/2 → 4
+@reset
+@set rounding=half-even decimals=0
+2.5 → 2
+3.5 → 4
+@reset
+@set currency=CAD
+$5 → $5.00
+5 USD → US$5.00
+pmt(100000, 5%, 10 years) → $1,060.66
+@reset
+@set currency=EUR
+pmt(250k, 3.2%, 25 years) → €1,211.70
+$5 → $5.00
+@reset
+
+## finance
+pmt(400k, 6.5%, 30 years) → $2,528.27
+pmt(400000, 6.5%, 360 months) → $2,528.27
+pmt($200,000, 5%, 15 years) → $1,581.59
+pmt(10000, 0%, 2 years) → $416.67
+pmt(400k, 6.5, 30) → $2,528.27
+pmt(€250k, 3.2%, 25 years) → €1,211.70
+compound(1000, 5%, 10 years) → $1,628.89
+compound($1000, 5%, 10 years, 12) → $1,647.01
+fv(1000, 5%, 10) → $1,628.89
+fv(0, 6%, 10 years, 100) → $16,387.93
+pv(1628.89, 5%, 10 years) → $1,000.00
+pmt(400k, 6.5%) → !takes 3
+
+## phrasing
+what is 5 + 3 → 8
+what's 20% of 50 → 10
+how much is 12 * 12 → 144
+calculate 2^8 → 256
+how many days until 25 Dec → 28 days
+= 4 * 4 → 16
+
+## unfinished, prose and invalid lines
+5 + →
+(3 + 4 →
+sqrt( →
+5 km in →
+20% of →
+x = →
+f(x) = →
+5 + * 3 → !Unexpected
+3 4 → !Unexpected
+5 km + 3 kg → !Can't add
+2 * foo → !Unknown name
+foo →
+Trip to Lisbon →
+Call Bob at 5 →
+apples + oranges →
+Buy milk - eggs →
+how much are 12 shares of nvidia in pounds →
+tip 18% on $64.50 split 3 ways →
+monthly payment on 400k at 6.5% over 30 years →
+x + 5 → !Unknown name
+1/0 → !Division by zero
+10 / (5 - 5) → !Division by zero
+5 km in kg → !Can't convert
+ln(-1) → !positive
+in = 5 → !syntax
+$ →
+km →
+USD →
+3 km / 0 h → !Division by zero
+5 M →
