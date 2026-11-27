@@ -5,7 +5,7 @@ This file plus `git log` is the complete state of the build. The spec is
 first unchecked milestone item, build it, verify it the way a user would, commit, push, update
 this file. A box is checked only with evidence beside it.
 
-Last updated: 2026-11-27. The app was renamed **Muny** (see Decisions) and is being re-released as 1.0.0. Evidence written before the rename names the app Numy.
+Last updated: 2026-11-27. The app was renamed **Muny** (see Decisions) and released as **Muny 1.0.0**: https://github.com/yzyfw6m92g-a11y/muny/releases/tag/v1.0.0. Every box below is checked; the Muny release was put through the same checks (`docs/evidence/muny-1.0.0-release-install-update.txt`). Evidence written before the rename names the app Numy.
 
 ## Milestones
 
@@ -231,9 +231,10 @@ true` on the runners) but Windows 11 puts new tray icons in the overflow menu, s
   OS-level screenshots (Dock, menu bar, window chrome) cannot be taken locally. In-app snapshots
   and CI runner screenshots are used instead; see _Could not verify_.
 
-- **Back up the updater key** — `~/.tauri/muny-updater.key` signs every update. It exists only on
-  this Mac and as the repository secret `TAURI_SIGNING_PRIVATE_KEY`. If it is lost, installed
-  copies can never be updated again; copy it somewhere safe.
+- **The updater key is backed up** — `~/.tauri/muny-updater.key` (identical to the old
+  `numy-updater.key`, which is still there), the user's NAS at
+  `personal/Muny/updater-key/`, and the repository secret `TAURI_SIGNING_PRIVATE_KEY`. Delete
+  the old `numy-updater.key` once satisfied; never lose all copies.
 
 ## CI history
 
@@ -247,13 +248,13 @@ What failed and why, so that nobody has to read old logs:
 | 45994498763 (`3f68b94`), release rehearsal 45994404342 (`9f2319c`) | macOS only: the end-to-end check "closing the window hides it" found the window visible again.                                                                                                                                              | A real bug, timing-dependent: a safety net that shows the window four seconds after launch if the interface has not reported in also re-showed a window the user had already closed to the tray. Fixed: it now fires only if the interface never reported; the check also confirms the window is still hidden five seconds later. |
 | Release 46034454860 (tag `v1.0.0` on `a7dbbe0`), attempts 1 and 2  | The macOS job was cancelled twice, unstarted: "The job was not acquired by Runner of type hosted even after multiple attempts"; GitHub noted capacity limits on Apple-silicon macOS runners. The Windows job passed. Nothing was published. | Not a code problem. The macOS release job now runs on `macos-26-intel`, which builds the same universal app; the unpublished tag was moved to the commit with that change.                                                                                                                                                        |
 | Release 46034454860 re-run, CI 46038915658 and 46043525701         | More macOS jobs left unstarted for lack of Apple-silicon runners.                                                                                                                                                                           | CI's macOS jobs now run on `macos-26-intel` as well (`d57766a`); since then every run has been green. Apple-silicon coverage: the end-to-end suite passed on the installed universal release on this M-series Mac.                                                                                                                |
+| CI 46052070956 (`a260865`, the rename)                             | Windows only: the app could not start — WebView2 "The requested resource is in use" when creating its web view, before any app code ran.                                                                                                    | A runner fault: re-running the job passed with no change. If it recurs, the end-to-end script could retry a launch that fails during setup.                                                                                                                                                                                       |
 | 45980340059 (`5f31eee`)                                            | None — all six jobs green, including the Rust tests on both platforms.                                                                                                                                                                      |                                                                                                                                                                                                                                                                                                                                   |
 
 ## Resume here
 
-Nothing is in progress. The build is complete: 1.0.1 is the current release and the installed
-copy on this Mac is up to date. Further work is listed in `ROADMAP.md`, and the items above need
-the user.
+Nothing is in progress. Muny 1.0.0 is the current release, installed in `/Applications` on this
+Mac. Further work is listed in `ROADMAP.md`; the items under _Needs user_ need the user.
 
 To cut another release: change `version` in `app.config.json`, run `npm run sync`, add a
 CHANGELOG section, push, wait for green CI, then `git tag vX.Y.Z && git push origin vX.Y.Z`.

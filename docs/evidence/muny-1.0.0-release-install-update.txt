@@ -1,0 +1,60 @@
+Muny 1.0.0: published, downloaded, installed, checked, and its updater rehearsed (2026-11-27)
+========================================================================================
+
+Release: https://github.com/yzyfw6m92g-a11y/muny/releases/tag/v1.0.0 (release run 46055280713,
+tag v1.0.0 on a260865; CI 46052070956 green). Files: Muny_macOS_universal.dmg,
+Muny_Windows_x64-setup.exe, the update archive and signatures, latest.json, SHA256SUMS.txt.
+
+On the build Mac:
+- Disk image downloaded from the README link, matched SHA256SUMS.txt; the Windows link answers.
+- Muny.app copied from the disk image to /Applications: version 1.0.0, identifier
+  io.github.yzyfw6m92g-a11y.muny, codesign --verify --deep --strict passes.
+- Spotlight returns /Applications/Muny.app; `open -a Muny` ran /Applications/Muny.app/Contents/
+  MacOS/muny, which created ~/Muny with its welcome sheet.
+- scripts/e2e.mjs against /Applications/Muny.app: all checks passed.
+- Numy.app and ~/Numy were moved to the Trash, at the user's request.
+
+Updater: a copy of the downloaded 1.0.0, pointed (self-test mode only) at a temporary GitHub
+pre-release holding a locally built 1.0.1 signed with the real key, reported:
+{"running": "1.0.0", "found": "1.0.1", "installed": true}
+The copy then read 1.0.1 on disk, passed codesign, and reported "Muny 1.0.1" when started.
+The pre-release was deleted; no Muny 1.0.1 has been published, so the published-to-published
+update was last shown under the old name (m11-auto-update-macos.txt, update check 46049103366).
+
+The brief's sheet in /Applications/Muny.app (AI lines via the local stand-in for the API):
+
+ 1  # Trip to Lisbon                                
+ 2  flights = $420 * 2                              $840.00
+ 3  hotel = 135 EUR * 4                             €540.00
+ 4  food: 60 EUR * 5                                €300.00
+ 5  sum in USD                                      $1,760.39
+ 6  // split three ways                             
+ 7  prev / 3                                        $586.80
+ 9  20% of 150                                      30
+10  $80 - 15%                                       $68.00
+11  25 is what % of 200                             12.5%
+12  5 km in miles                                   3.11 mi
+13  72 °F in °C                                     22.22 °C
+14  1.5 hours + 45 min                              2 h 15 min
+15  today + 3 weeks                                 Fri, 18 Dec 2026
+16  3pm in Tokyo                                    Sat 5:00 am Tokyo
+17  0xFF + 0b1010                                   265
+18  255 in hex                                      0xFF
+19  sin(30°) + sqrt(16)                             4.5
+21  x = 12                                          12
+22  y = x^2 / 3                                     48
+23  f(x) = 2x^2 + 3x - 5                            
+24  f(4)                                            39
+25  solve 2x + 3 = 11                               x = 4
+26  solve x^2 - 5x + 6 = 0                          x = 2, x = 3
+28  100 USD in EUR                                  €91.27
+29  1 BTC in USD                                    $59,900.00
+30  AAPL                                            $358.54
+31  10 AAPL + 5 MSFT in EUR                         €5,521.27
+32  S&P 500                                         7,297.49
+34  how much are 12 shares of nvidia in pounds      £1,376.28
+      AI read as: 12 NVDA in GBP
+35  tip 18% on $64.50 split 3 ways                  $25.37
+      AI read as: ($64.50 + 18%) / 3
+36  monthly payment on 400k at 6.5% over 30 years   $2,528.27
+      AI read as: pmt(400k, 6.5%, 30 years)
