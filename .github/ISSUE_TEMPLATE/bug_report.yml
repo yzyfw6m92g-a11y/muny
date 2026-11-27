@@ -1,0 +1,39 @@
+name: Something is wrong
+description: A wrong answer, a crash, or something that does not work as described.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: For a wrong answer, paste the line exactly as you typed it and the result you got.
+      placeholder: |
+        I typed:      20% of 150
+        Numy showed:  …
+        I expected:   30
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Numy version
+      description: Settings → About.
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: System
+      options:
+        - macOS (Apple silicon)
+        - macOS (Intel)
+        - Windows 11
+        - Windows 10
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: Settings that may matter (decimal separator, angle unit, default currency), a screenshot, steps to make it happen again. Please do not paste API keys.

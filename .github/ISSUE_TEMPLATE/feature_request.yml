@@ -1,0 +1,18 @@
+name: An idea
+description: Something you would like Numy to do.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to be able to do?
+      description: An example line and the answer you would expect helps more than anything else.
+      placeholder: |
+        days until Christmas   →   28 days
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What for?
+      description: What you were doing when you wanted this.

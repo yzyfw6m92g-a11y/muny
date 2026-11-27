@@ -7,9 +7,11 @@
 //   node scripts/gen-brand.mjs
 //
 // Outputs: Tauri bundle icons (.icns built on Apple's icon grid, .ico with 16–256 px layers,
-// PNGs), the monochrome menu-bar template, the Windows tray icon, the web favicon, and a
-// brand/preview sheet for eyeballing the small sizes.
+// PNGs), the monochrome menu-bar template, the Windows tray icon, the web favicon, the
+// installer artwork (disk-image background, Windows installer header and sidebar), the README
+// banner, and a brand/preview sheet for eyeballing the small sizes.
 
+import fontkit from "@pdf-lib/fontkit";
 import sharp from "sharp";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -19,9 +21,11 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const iconsDir = join(root, "apps/desktop/src-tauri/icons");
+const installerDir = join(root, "apps/desktop/src-tauri/installer");
+const app = JSON.parse(readFileSync(join(root, "app.config.json"), "utf8"));
 const publicDir = join(root, "apps/desktop/public");
 const brandDir = join(root, "brand");
-for (const dir of [iconsDir, publicDir]) mkdirSync(dir, { recursive: true });
+for (const dir of [iconsDir, publicDir, installerDir]) mkdirSync(dir, { recursive: true });
 
 // ── read the master ────────────────────────────────────────────────────────────────────────
 const master = readFileSync(join(brandDir, "logo.svg"), "utf8");
@@ -237,6 +241,154 @@ out(join(publicDir, "favicon.png"), flat[32]);
     .png()
     .toBuffer();
   out(join(brandDir, "preview-small-sizes.png"), sheet);
+}
+
+// ── installer artwork and the README banner ────────────────────────────────────────────────
+// Words are drawn as outlines from the app's own typeface, so the artwork never depends on
+// which fonts the machine that builds it happens to have.
+const fontsDir = join(root, "apps/desktop/src/assets/pdf");
+const faces = {
+  semibold: fontkit.create(readFileSync(join(fontsDir, "Inter-SemiBold.ttf"))),
+  regular: fontkit.create(readFileSync(join(fontsDir, "Inter-Regular.ttf"))),
+  mono: fontkit.create(readFileSync(join(fontsDir, "JetBrainsMonoNL-Regular.ttf"))),
+};
+/** `text` as SVG paths, with its baseline at `y`. `anchor` is start, middle or end. */
+function words(text, { face = "regular", size, x, y, fill, anchor = "start", tracking = 0 }) {
+  const font = faces[face];
+  const scale = size / font.unitsPerEm;
+  const run = font.layout(text);
+  const width = run.advanceWidth * scale + tracking * (text.length - 1);
+  let pen = anchor === "middle" ? x - width / 2 : anchor === "end" ? x - width : x;
+  let d = "";
+  run.glyphs.forEach((glyph, i) => {
+    d += glyph.path.scale(scale, -scale).translate(pen, y).toSVG();
+    pen += run.positions[i].xAdvance * scale + tracking;
+  });
+  return `<path d="${d}" fill="${fill}"/>`;
+}
+/** The mark at any size and place, as SVG. */
+function mark(x, y, size) {
+  const g = geometry(size);
+  return `<g transform="translate(${x} ${y})">
+  <rect width="${size}" height="${size}" rx="${g.radius}" fill="${brand.tileColor}"/>
+  <rect x="${g.x}" y="${g.y1}" width="${g.barW}" height="${g.barH}" rx="${g.barR}" fill="${brand.barColor}"/>
+  <rect x="${g.x}" y="${g.y2}" width="${g.barW}" height="${g.barH}" rx="${g.barR}" fill="${brand.barColor}"/>
+</g>`;
+}
+const svg = (width, height, body, scale = 1) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${width * scale}" height="${height * scale}" viewBox="0 0 ${width} ${height}">${body}</svg>`;
+
+/** 24-bit BMP, which is what the Windows installer wants. */
+async function bmp(svgText) {
+  const { data, info } = await sharp(Buffer.from(svgText))
+    .flatten({ background: "#ffffff" })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width, height } = info;
+  const stride = Math.ceil((width * 3) / 4) * 4;
+  const pixels = Buffer.alloc(stride * height);
+  for (let row = 0; row < height; row++) {
+    // Rows are stored bottom-up, pixels as blue-green-red.
+    const target = (height - 1 - row) * stride;
+    for (let col = 0; col < width; col++) {
+      const from = (row * width + col) * 3;
+      pixels[target + col * 3] = data[from + 2];
+      pixels[target + col * 3 + 1] = data[from + 1];
+      pixels[target + col * 3 + 2] = data[from];
+    }
+  }
+  const head = Buffer.alloc(54);
+  head.write("BM", 0, "ascii");
+  head.writeUInt32LE(54 + pixels.length, 2);
+  head.writeUInt32LE(54, 10);
+  head.writeUInt32LE(40, 14);
+  head.writeInt32LE(width, 18);
+  head.writeInt32LE(height, 22);
+  head.writeUInt16LE(1, 26);
+  head.writeUInt16LE(24, 28);
+  head.writeUInt32LE(pixels.length, 34);
+  head.writeInt32LE(2835, 38);
+  head.writeInt32LE(2835, 42);
+  return Buffer.concat([head, pixels]);
+}
+
+const INK = "#16161B";
+const MUTED = "#6B6B78";
+const PAPER = "#FBFBFC";
+const NIGHT = "#111113";
+
+// macOS disk image: the app on the left, Applications on the right, one arrow between them.
+// The window is 660 × 400 points; Finder draws the two icons and their labels on top.
+{
+  const w = 660;
+  const h = 400;
+  const body = `<rect width="${w}" height="${h}" fill="${PAPER}"/>
+  <path d="M 282 172 H 368" stroke="${brand.tileColor}" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M 352 154 L 372 172 L 352 190" stroke="${brand.tileColor}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  ${words(`Drag ${app.name} into Applications`, { face: "semibold", size: 15, x: w / 2, y: 318, fill: INK, anchor: "middle" })}
+  ${words("Then open it from Spotlight or the Applications folder", { size: 12, x: w / 2, y: 340, fill: MUTED, anchor: "middle" })}`;
+  const one = await png(svg(w, h, body));
+  const two = await png(svg(w, h, body, 2));
+  out(join(installerDir, "dmg-background.png"), one);
+  out(join(installerDir, "dmg-background@2x.png"), two);
+  if (process.platform === "darwin") {
+    // One file holding both resolutions, so the window is sharp on every display.
+    execFileSync("tiffutil", [
+      "-cathidpicheck",
+      join(installerDir, "dmg-background.png"),
+      join(installerDir, "dmg-background@2x.png"),
+      "-out",
+      join(installerDir, "dmg-background.tiff"),
+    ]);
+    written.push("apps/desktop/src-tauri/installer/dmg-background.tiff");
+  }
+}
+
+// Windows installer: a header strip (150 × 57) and a sidebar for the first and last pages
+// (164 × 314).
+{
+  const header = `<rect width="150" height="57" fill="#FFFFFF"/>${mark(104, 12, 32)}`;
+  out(join(installerDir, "nsis-header.bmp"), await bmp(svg(150, 57, header)));
+  const sidebar = `<rect width="164" height="314" fill="${brand.tileColor}"/>
+  <rect x="50" y="96" width="64" height="16" rx="8" fill="#FFFFFF"/>
+  <rect x="50" y="128" width="64" height="16" rx="8" fill="#FFFFFF"/>
+  ${words(app.name, { face: "semibold", size: 26, x: 82, y: 196, fill: "#FFFFFF", anchor: "middle" })}
+  ${words("Type math on the left,", { size: 10.5, x: 82, y: 222, fill: "#E4DFFF", anchor: "middle" })}
+  ${words("answers on the right.", { size: 10.5, x: 82, y: 237, fill: "#E4DFFF", anchor: "middle" })}`;
+  out(join(installerDir, "nsis-sidebar.bmp"), await bmp(svg(164, 314, sidebar)));
+}
+
+// README banner: the mark, the name, what it does, and a taste of a sheet.
+{
+  const w = 1280;
+  const h = 400;
+  const rows = [
+    ["hotel = 135 EUR * 4", "€540.00"],
+    ["$80 - 15%", "$68.00"],
+    ["10 AAPL + 5 MSFT in EUR", "€5,471.93"],
+    ["solve x^2 - 5x + 6 = 0", "x = 2, x = 3"],
+  ];
+  const left = 760;
+  const right = 1200;
+  const sheet = rows
+    .map(([line, result], i) => {
+      const y = 148 + i * 44;
+      return (
+        words(line, { face: "mono", size: 19, x: left, y, fill: "#D9D9E0" }) +
+        words(result, { face: "mono", size: 19, x: right, y, fill: "#A99CFF", anchor: "end" })
+      );
+    })
+    .join("");
+  const body = `<rect width="${w}" height="${h}" rx="24" fill="${NIGHT}"/>
+  ${mark(80, 96, 96)}
+  ${words(app.name, { face: "semibold", size: 72, x: 204, y: 170, fill: "#F4F4F6", tracking: -1.5 })}
+  ${words("Type math on the left,", { size: 26, x: 80, y: 262, fill: "#B4B4BF" })}
+  ${words("get answers on the right.", { size: 26, x: 80, y: 298, fill: "#B4B4BF" })}
+  <rect x="712" y="72" width="1" height="256" fill="#2A2A31"/>
+  ${sheet}`;
+  out(join(brandDir, "banner.png"), await png(svg(w, h, body, 2)));
+  out(join(brandDir, "banner.svg"), Buffer.from(svg(w, h, body)));
 }
 
 console.log(`brand: wrote ${written.length} files\n  ${written.join("\n  ")}`);

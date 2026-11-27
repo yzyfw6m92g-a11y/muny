@@ -1,0 +1,157 @@
+name: Release
+
+# Pushing a tag such as v1.0.0 builds the macOS disk image (universal: Apple silicon and Intel)
+# and the Windows installer, runs both builds end to end, and publishes them on a GitHub Release
+# together with checksums and the file the in-app updater reads.
+
+on:
+  push:
+    tags: ["v*"]
+  # A manual run builds and tests both installers without publishing anything: a rehearsal.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  macos:
+    name: macOS disk image (universal)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+          key: release-universal
+      - run: npm ci
+      - name: The tag matches the version in app.config.json
+        if: startsWith(github.ref, 'refs/tags/')
+        run: node scripts/release-tools.mjs check-tag "$GITHUB_REF_NAME"
+
+      # With an Apple Developer ID in the repository secrets the app is signed and notarised.
+      # Without one it is ad-hoc signed, and the README explains the first launch.
+      - name: Set up signing, if a Developer ID is configured
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$APPLE_CERTIFICATE" ] && [ -n "$APPLE_SIGNING_IDENTITY" ]; then
+            {
+              echo "APPLE_CERTIFICATE=$APPLE_CERTIFICATE"
+              echo "APPLE_CERTIFICATE_PASSWORD=$APPLE_CERTIFICATE_PASSWORD"
+              echo "APPLE_SIGNING_IDENTITY=$APPLE_SIGNING_IDENTITY"
+              echo "APPLE_ID=$APPLE_ID"
+              echo "APPLE_PASSWORD=$APPLE_PASSWORD"
+              echo "APPLE_TEAM_ID=$APPLE_TEAM_ID"
+            } >> "$GITHUB_ENV"
+            echo "Signing with a Developer ID and notarising."
+          else
+            echo "No Developer ID configured: the build is ad-hoc signed."
+          fi
+
+      - name: Build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        run: npm run tauri -- build --target universal-apple-darwin
+
+      - name: Run the release build end to end
+        run: |
+          node scripts/e2e.mjs \
+            --app apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/Numy.app \
+            --out e2e
+      - name: Collect the files to publish
+        run: node scripts/release-tools.mjs collect macos dist-release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-macos
+          path: dist-release
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: release-run-macos
+          path: e2e/*/out
+          retention-days: 30
+
+  windows:
+    name: Windows installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+          key: release
+      - run: npm ci
+      - name: The tag matches the version in app.config.json
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: node scripts/release-tools.mjs check-tag "$GITHUB_REF_NAME"
+      - name: Build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        run: npm run tauri -- build
+      - name: Run the release build end to end
+        shell: bash
+        run: node scripts/e2e.mjs --app apps/desktop/src-tauri/target/release/numy.exe --out e2e
+      - name: Collect the files to publish
+        shell: bash
+        run: node scripts/release-tools.mjs collect windows dist-release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-windows
+          path: dist-release
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: release-run-windows
+          path: e2e/*/out
+          retention-days: 30
+
+  publish:
+    name: Publish the release
+    needs: [macos, windows]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: release-{macos,windows}
+          path: dist-release
+          merge-multiple: true
+      - name: Write the updater file, the checksums and the release notes
+        run: node scripts/release-tools.mjs finish dist-release "$GITHUB_REF_NAME"
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist-release/* \
+            --title "$(cat dist-release/.title)" \
+            --notes-file dist-release/.notes.md \
+            --verify-tag

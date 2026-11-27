@@ -34,5 +34,11 @@ export default defineConfig({
     { name: "webkit", testMatch: /(capture|behaviour)\.spec\.ts/, use: { browserName: "webkit" } },
     // Runs after both captures and compares them.
     { name: "parity", testMatch: /parity\.spec\.ts/, dependencies: ["chromium", "webkit"] },
+    // Pictures for the README, at twice the resolution: `npm run screenshots`.
+    {
+      name: "screenshots",
+      testMatch: /readme\.spec\.ts/,
+      use: { browserName: "webkit", deviceScaleFactor: 2 },
+    },
   ],
 });

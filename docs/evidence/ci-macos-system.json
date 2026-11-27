@@ -1,0 +1,38 @@
+{
+  "ci": true,
+  "launchAtLogin": false,
+  "mainVisible": true,
+  "menus": ["Numy", "File", "Edit", "View", "Window", "Help"],
+  "quickVisible": false,
+  "tray": true,
+  "screen:screen-main.png": true,
+  "screen:screen-settings.png": true,
+  "autostart": {
+    "before": false,
+    "afterEnable": true,
+    "afterDisable": false
+  },
+  "hotkey": {
+    "combo": "Ctrl+Alt+Shift+F9",
+    "registered": true
+  },
+  "pressHotkey": {
+    "sent": false,
+    "quickEntryAppeared": false
+  },
+  "quick": {
+    "answered": true,
+    "copied": "$151.46",
+    "hiddenAfterEnter": true,
+    "screen": true,
+    "shown": true,
+    "snapshot": true,
+    "state": {
+      "focused": true,
+      "input": "120 EUR in USD + 15%",
+      "muted": false,
+      "result": "$151.46",
+      "size": [640, 88]
+    }
+  }
+}

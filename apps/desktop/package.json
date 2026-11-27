@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "test": "vitest run --passWithNoTests",
-    "test:visual": "playwright test",
+    "test:visual": "playwright test --project=parity",
+    "screenshots": "playwright test --project=screenshots",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {

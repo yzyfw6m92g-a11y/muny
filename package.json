@@ -19,6 +19,7 @@
     "test": "npm run test -w @numy/engine && npm run test -w @numy/desktop",
     "test:engine": "npm run test -w @numy/engine",
     "test:visual": "npm run test:visual -w @numy/desktop",
+    "screenshots": "npm run screenshots -w @numy/desktop",
     "bench": "npm run bench -w @numy/engine",
     "typecheck": "npm run typecheck -w @numy/engine && npm run typecheck -w @numy/desktop",
     "lint": "eslint .",

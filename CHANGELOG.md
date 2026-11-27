@@ -4,6 +4,28 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.0.0] - 2026-11-27
 
-- Project scaffold: workspace, calculation-engine package, desktop shell, CI.
+The first release.
+
+- **The sheet.** Type on the left, answers on the right, on every keystroke. Click an answer to
+  copy it; hover for full precision.
+- **Arithmetic in exact decimals** — `0.1 + 0.2` is `0.3` — with percentages, implied
+  multiplication, scales (`5k`, `2.5M`), factorials, bitwise operators, and hex, binary and octal.
+- **Units, currencies, dates and time zones**: `5 km in miles`, `72 °F in °C`,
+  `1.5 hours + 45 min`, `today + 3 weeks`, `3pm in Tokyo`.
+- **Variables, functions, labels and totals**: `rent = $1450`, `f(x) = 2x^2 + 3x - 5`, `sum`,
+  `prev`.
+- **A solver**: `solve 2x + 3 = 11`, quadratics and higher polynomials, systems of linear
+  equations across lines, and a numeric fallback (`solve cos(x) = x`).
+- **Live prices** for currencies and crypto with no setup, and for shares and indices with a free
+  key or an opt-in feed. Every live value shows its source and time, and the last value is kept
+  for when you are offline.
+- **AI assist** (optional, with your own Anthropic API key): a line in plain English is
+  translated into an expression you can see, and the app does the arithmetic.
+- **A keypad** with Basic, Scientific and Programmer layouts.
+- **Sheets** saved as plain text files, with search, pinning, and export to text, Markdown, CSV
+  and PDF.
+- **Quick entry** from anywhere with a global shortcut, a menu-bar / tray icon, and updates that
+  install themselves.
+- Light and dark themes, identical on macOS and Windows.

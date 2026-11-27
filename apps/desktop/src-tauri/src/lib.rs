@@ -30,10 +30,26 @@ fn traffic_light_inset() -> tauri::LogicalPosition<f64> {
     tauri::LogicalPosition::new(18.0, (TITLEBAR_HEIGHT - button_height) / 2.0 + bottom_gap)
 }
 
+/// The window's first size: roomy, but never larger than the screen it opens on.
+fn first_size(app: &AppHandle) -> (f64, f64) {
+    let (width, height) = (1040.0, 700.0);
+    let Some(monitor) = app.primary_monitor().ok().flatten() else {
+        return (width, height);
+    };
+    let scale = monitor.scale_factor();
+    let area = monitor.work_area().size;
+    // Leave room for the window's own frame and a little of the desktop around it.
+    let fit_w = area.width as f64 / scale - 24.0;
+    let fit_h = area.height as f64 / scale - 56.0;
+    (width.min(fit_w).max(520.0), height.min(fit_h).max(360.0))
+}
+
 fn create_main_window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
+    let (width, height) = first_size(app);
     let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
         .title(shell::app_name(app))
-        .inner_size(1040.0, 700.0)
+        .inner_size(width, height)
+        .center()
         .min_inner_size(520.0, 360.0)
         // Shown once the UI reports its first frame, so there is no flash of an empty window.
         .visible(false);

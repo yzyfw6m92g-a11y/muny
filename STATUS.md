@@ -5,7 +5,7 @@ This file plus `git log` is the complete state of the build. The spec is
 first unchecked milestone item, build it, verify it the way a user would, commit, push, update
 this file. A box is checked only with evidence beside it.
 
-Last updated: 2026-11-27 (milestones 1–7 done; the app shell of milestone 8 is partly built and is next — see _Resume here_)
+Last updated: 2026-11-27 (milestones 1–9 done; the release workflow and documents are written; next is the first release — see _Resume here_)
 
 ## Milestones
 
@@ -69,19 +69,29 @@ Last updated: 2026-11-27 (milestones 1–7 done; the app shell of milestone 8 is
       (`apps/desktop/tests/prompt.test.ts`), and 14 behaviour checks in WebKit and Chromium
       (`tests/visual/behaviour.spec.ts`): Tab and click take the reading, only names are sent,
       nothing is sent without a key or with the switch off._
-- [ ] **8. App shell** — documents, search, export, keypad, quick entry, tray, shortcuts, settings,
-      onboarding sheet. _Partly done._
-      Verified in the real debug build (`apps/desktop/tests/selftest/shell.json` →
-      `docs/evidence/m8-shell-debug-build-macos.json`): tray icon exists; macOS menu bar has
-      Numy/File/Edit/View/Window/Help; a global shortcut registers; quick entry opens, takes
-      `2 hours 30 min in minutes`, shows `150 min`, Enter puts `150 min` on the clipboard and hides
-      the window (`docs/evidence/m8-quick-entry-debug-build-macos.png`); closing the main window
-      hides it and it comes back; Settings, Shortcuts, About and the keypad render
-      (`docs/evidence/m8-keypad-debug-build-macos.png`).
-      Still to do: PDF export (`src/lib/pdf.ts` is a stub that throws), keypad keys exercised in
-      all three layouts, sheets/search/export walked through in the real app, launch at login
-      (to be exercised on CI runners, not on this Mac), onboarding sheet review.
-- [ ] **9. Brand** — logo, icon set, installer art, README visuals.
+- [x] **8. App shell** — documents, search, export, keypad, quick entry, tray, shortcuts, settings,
+      onboarding sheet.
+      _Evidence: `scripts/e2e.mjs` drives the real app through five plans and checks about 70
+      facts; CI run 45991234937 ran it on a macOS and a Windows runner, both green. It covers:
+      sheets created, renamed, duplicated, pinned and deleted, and saved as `.txt` files; search
+      across sheets; the three copy actions; export to text, Markdown, CSV and PDF; every keypad
+      layout typing into the sheet (`sin(30°) + ln(e)` → `1.5`, `0xFF AND 0b1010` → `10`, …);
+      the tray icon; quick entry (typed, answered, Enter copied `$151.46`, window gone); closing
+      to the tray; launch at login switched on and off (`afterEnable: true`, `afterDisable:
+  false` on both systems); and on Windows a real press of the global shortcut opening quick
+      entry. Screens photographed on the runners: `docs/evidence/ci-windows-main-window.png`,
+      `ci-windows-quick-entry.png`, `ci-windows-settings.png`, `ci-macos-main-window.png`,
+      `ci-macos-quick-entry.png`. The same flows through the real buttons and menus, in WebKit and
+      Chromium: 40 behaviour checks (`tests/visual/behaviour.spec.ts`), including shortcuts with
+      ⌘ and with Ctrl._
+- [x] **9. Brand** — logo, icon set, installer art, README visuals.
+      _Evidence: `scripts/gen-brand.mjs` derives everything from `brand/logo.svg`: icons for both
+      systems, the menu-bar template, the disk-image background
+      (`src-tauri/installer/dmg-background.tiff`, both resolutions), the Windows installer header
+      and sidebar, and the README banner (`brand/banner.png`). Seen in place: the `=` tile in the
+      Windows taskbar and the template icon in the macOS menu bar (the two CI screenshots above);
+      the small sizes in `brand/preview-small-sizes.png`. The Dock icon and the installers
+      themselves are checked with the release build (milestone 11)._
 - [ ] **10. Ship** — release workflow, updater, signing path, `v1.0.0`.
 - [ ] **11. Polish and full verification** — walk the definition of done end to end, fix what
       turns up, cut `v1.0.1`.
@@ -103,11 +113,19 @@ Last updated: 2026-11-27 (milestones 1–7 done; the app shell of milestone 8 is
 - [x] Solver handles linear, quadratic, polynomial, linear systems, and a numeric case.
       _Evidence: corpus section "solver" (51 cases) green in CI on both platforms; in the real app
       `solve 2x + 3 = 11` → `x = 4` and `solve x^2 - 5x + 6 = 0` → `x = 2, x = 3`._
-- [ ] Keypad works in Basic, Scientific and Programmer layouts.
-- [ ] Multiple sheets, autosave, search, export, quick entry, tray, settings and shortcuts all work.
+- [x] Keypad works in Basic, Scientific and Programmer layouts.
+      _Evidence: milestone 8 — ten keypad lines across the three layouts, in the real app on both
+      systems, and the same keys clicked in both web engines._
+- [x] Multiple sheets, autosave, search, export, quick entry, tray, settings and shortcuts all work.
+      _Evidence: milestone 8._
 - [ ] The `=` icon appears correctly in the Dock, the Windows taskbar and installer assets, the
       tray, and the README, and is legible at 16 px.
-- [ ] Cross-engine visual tests pass for all key screens in light and dark.
+- [x] Cross-engine visual tests pass for all key screens in light and dark.
+      _Evidence: 12 screens (sheet on both layouts, sidebar search, live-price hover, AI reading,
+      three settings panes, shortcuts, keypad, stock-source prompt, quick entry) × light and dark,
+      WebKit against Chromium: layout within 1 px, under 1.5 % of pixels differing. Green in CI
+      ("Visual parity", run 45991234937); screenshots are uploaded as the `visual-parity`
+      artifact._
 - [ ] The release build is installed in `/Applications` on this Mac, launches from Spotlight, and
       its screenshots have been reviewed.
 - [ ] The public repo has a complete README, license and green CI.
@@ -181,11 +199,12 @@ What failed and why, so that nobody has to read old logs:
 
 Next steps, in order:
 
-1. Milestone 8, the rest of the app shell: PDF export (`src/lib/pdf.ts` is a stub), keypad keys
-   exercised in all three layouts, sheets/search/export walked through (extend
-   `tests/visual/behaviour.spec.ts` and the self-test plans), launch at login on CI runners.
-2. Milestones 9–11: installer art and README banner; release workflow, README and docs,
-   `v1.0.0`; install the downloaded build in `/Applications`, then `v1.0.1` and the update check.
+1. Rehearse the release without publishing: `gh workflow run release.yml`, then read the two
+   build jobs (universal macOS disk image, Windows installer, the end-to-end run on each).
+2. Tag `v1.0.0` (`git tag v1.0.0 && git push origin v1.0.0`) and check the published release.
+3. Milestone 11: download the disk image as a user would, install to `/Applications`, launch,
+   run the acceptance sheet; then bump `app.config.json` to 1.0.1 (`npm run sync`), add a
+   CHANGELOG section, tag `v1.0.1`, and confirm that the installed 1.0.0 updates itself.
 
 Useful commands: `npm run check` (format, lint, types, unit tests), `npm run test:visual`
 (86 checks in WebKit and Chromium), `cargo clippy --all-targets -- -D warnings && cargo test` in
@@ -194,16 +213,14 @@ Useful commands: `npm run check` (format, lint, types, unit tests), `npm run tes
 
 ## Could not verify
 
-- **Windows, beyond CI.** The new shell code (tray, quick entry, global shortcut, updater, single
-  instance) is checked on the Windows runner only; nothing has been looked at on a real Windows
-  screen.
-- **A physical press of the global shortcut.** Registration succeeds and the same handler is
-  exercised directly, but synthetic key presses need Accessibility permission, which this session
-  does not have.
-- **How the tray icon, Dock icon and window chrome look.** No Screen Recording permission here;
-  the icon files themselves were reviewed at every size.
-- **Launch at login.** Not switched on on this Mac on purpose; to be exercised on CI runners.
-- **Keyed stock providers** are tested only against the response shapes in their documentation.
+- **A real Windows PC.** Windows is covered by CI runners only: the app is built, driven end to
+  end and photographed there, but nobody has used it by hand on Windows.
+- **A physical press of the global shortcut on macOS.** It registers, and on Windows a real key
+  press opens quick entry in CI; on macOS synthetic keys need Accessibility permission.
+- **Screens on this Mac.** No Screen Recording permission here, so the pictures of the running
+  app come from its own web-view snapshots and from the CI runners.
+- **Keyed stock providers** (Finnhub, Twelve Data, Alpha Vantage) are tested only against the
+  response shapes in their documentation.
 - **LLM assist against the real API** — needs the user's key. The request follows the current
   API reference and is exercised against a stand-in, but no real model has answered it yet, so
   translation quality and latency are unmeasured.
