@@ -5,7 +5,7 @@ This file plus `git log` is the complete state of the build. The spec is
 first unchecked milestone item, build it, verify it the way a user would, commit, push, update
 this file. A box is checked only with evidence beside it.
 
-Last updated: 2026-11-27 (milestones 1–9 done; the release workflow and documents are written; next is the first release — see _Resume here_)
+Last updated: 2026-11-27. **Every milestone and every box of the definition of done is checked.** Version 1.0.1 is published; what remains needs the user (see _Needs user_ and _Could not verify_).
 
 ## Milestones
 
@@ -112,8 +112,14 @@ false` on both systems); and on Windows a real press of the global shortcut open
       anything was published. Signing path: Developer ID secrets are used when present; today
       the macOS build is ad-hoc signed and both platforms document the first launch. The updater
       was rehearsed before release (`docs/evidence/m10-update-rehearsal.txt`)._
-- [ ] **11. Polish and full verification** — walk the definition of done end to end, fix what
+- [x] **11. Polish and full verification** — walk the definition of done end to end, fix what
       turns up, cut `v1.0.1`.
+      _Evidence: the walk found and fixed a window that reappeared after being closed to the
+      tray, stock prices that needed setup (now on by default, the user's decision), and
+      phrasings the calculator could read itself (`2 to the power of 10`, `half of 250`,
+      `unix 1700000000`). 1.0.1 is published
+      (https://github.com/yzyfw6m92g-a11y/numy/releases/tag/v1.0.1, run 46044867378) and the
+      installed 1.0.0 updated itself to it (box below)._
 
 ## Definition of done
 
@@ -164,11 +170,24 @@ true` on the runners) but Windows 11 puts new tray icons in the overflow menu, s
       `/Applications` and set up `~/Numy`. Screens reviewed: the app's own snapshots above, and
       the release builds photographed on the runners (Dock, menu bar, disk image window). No
       screenshot of this Mac's own screen: Screen Recording is not granted to this session._
-- [ ] The public repo has a complete README, license and green CI.
-- [ ] Release `v1.0.0` is published with a macOS universal `.dmg`, a Windows installer and
+- [x] The public repo has a complete README, license and green CI.
+      _Evidence: https://github.com/yzyfw6m92g-a11y/numy — README with banner, screenshots,
+      examples, downloads, first-launch steps, building from source, privacy, data sources and
+      the state of the AI latency measurement; `LICENSE` (MIT, detected by GitHub);
+      `CHANGELOG.md`, `CONTRIBUTING.md`, `ROADMAP.md`, `THIRD_PARTY_NOTICES.md`, issue
+      templates. CI run 46046088069 on `d57766a`: all six jobs green._
+- [x] Release `v1.0.0` is published with a macOS universal `.dmg`, a Windows installer and
       checksums; the downloaded macOS artifact installs and launches.
-- [ ] Auto-update from `v1.0.0` to `v1.0.1` is confirmed on macOS.
-- [ ] `STATUS.md` is current, with anything unverified and everything under _Needs user_ stated
+      _Evidence: milestone 10 and the installed-app boxes above. Both README download links
+      answer with the release files; the disk image matched `SHA256SUMS.txt`._
+- [x] Auto-update from `v1.0.0` to `v1.0.1` is confirmed on macOS.
+      _Evidence: `docs/evidence/m11-auto-update-macos.txt` — the installed 1.0.0, started
+      normally on this Mac, installed 1.0.1 by itself within about 8 seconds; restarted, it
+      reports 1.0.1 and reads `unix 1795791600`, which only 1.0.1 can. Also on CI runners
+      (workflow "Update check", run 46049103366): a macOS runner and a Windows runner each
+      installed the published 1.0.0, which then updated itself to 1.0.1 ("Installed after the
+      update: 1.0.1" on both)._
+- [x] `STATUS.md` is current, with anything unverified and everything under _Needs user_ stated
       plainly.
 
 ## Decisions
@@ -205,7 +224,8 @@ true` on the runners) but Windows 11 puts new tray icons in the overflow menu, s
   a stand-in server, fixtures built from the API documentation, and mocks.
 - **Apple Developer ID / Windows signing certificate** — for warning-free installs. Until then the
   macOS build is ad-hoc signed and both platforms ship with documented first-launch steps.
-- **A hands-on run on a real Windows PC** — Windows is otherwise verified only through CI.
+- **A hands-on run on a real Windows PC** — Windows is otherwise verified through CI runners:
+  built, driven end to end, photographed, installed with its installer and updated to 1.0.1.
 - **Final decision on the name** — "Numy" is one letter from the existing app "Numi".
 - **Screen Recording permission for this session (optional)** — `screencapture` is denied here, so
   OS-level screenshots (Dock, menu bar, window chrome) cannot be taken locally. In-app snapshots
@@ -226,39 +246,36 @@ What failed and why, so that nobody has to read old logs:
 | 45985500014 (`934cb10`)                                            | The three macOS jobs were cancelled after 15 minutes without starting: "The job was not acquired by Runner of type hosted".                                                                                                                 | GitHub was short of macOS runners; nothing in the repository. Lint, the Windows tests and the Windows debug build of the new shell code passed.                                                                                                                                                                                   |
 | 45994498763 (`3f68b94`), release rehearsal 45994404342 (`9f2319c`) | macOS only: the end-to-end check "closing the window hides it" found the window visible again.                                                                                                                                              | A real bug, timing-dependent: a safety net that shows the window four seconds after launch if the interface has not reported in also re-showed a window the user had already closed to the tray. Fixed: it now fires only if the interface never reported; the check also confirms the window is still hidden five seconds later. |
 | Release 46034454860 (tag `v1.0.0` on `a7dbbe0`), attempts 1 and 2  | The macOS job was cancelled twice, unstarted: "The job was not acquired by Runner of type hosted even after multiple attempts"; GitHub noted capacity limits on Apple-silicon macOS runners. The Windows job passed. Nothing was published. | Not a code problem. The macOS release job now runs on `macos-26-intel`, which builds the same universal app; the unpublished tag was moved to the commit with that change.                                                                                                                                                        |
+| Release 46034454860 re-run, CI 46038915658 and 46043525701         | More macOS jobs left unstarted for lack of Apple-silicon runners.                                                                                                                                                                           | CI's macOS jobs now run on `macos-26-intel` as well (`d57766a`); since then every run has been green. Apple-silicon coverage: the end-to-end suite passed on the installed universal release on this M-series Mac.                                                                                                                |
 | 45980340059 (`5f31eee`)                                            | None — all six jobs green, including the Rust tests on both platforms.                                                                                                                                                                      |                                                                                                                                                                                                                                                                                                                                   |
 
 ## Resume here
 
-The release workflow has been rehearsed (`gh workflow run release.yml` builds and tests both
-installers without publishing): run 45992610093 passed on both systems; run 45994404342 passed on
-Windows and caught the close-to-tray bug on macOS (see CI history).
+Nothing is in progress. The build is complete: 1.0.1 is the current release and the installed
+copy on this Mac is up to date. Further work is listed in `ROADMAP.md`, and the items above need
+the user.
 
-The updater itself has been rehearsed too: a locally built 1.0.0 found a trial 1.0.1 on a
-temporary pre-release (since deleted), checked its signature, installed it and came back up as
-1.0.1 (`docs/evidence/m10-update-rehearsal.txt`).
-
-Next steps, in order:
-
-1. Push, wait for CI to be green on the tip of `main`, and rehearse the release once more.
-2. Tag `v1.0.0` (`git tag v1.0.0 && git push origin v1.0.0`) and check the published release.
-3. Milestone 11: download the disk image as a user would, install to `/Applications`, launch,
-   run the acceptance sheet (`node scripts/e2e.mjs --app /Applications/Numy.app`); then bump
-   `app.config.json` to 1.0.1 (`npm run sync`), add a CHANGELOG section, tag `v1.0.1`, and
-   confirm the installed 1.0.0 updates itself
-   (`node scripts/selftest.mjs --app /Applications/Numy.app --plan apps/desktop/tests/selftest/update.json --updates`,
-   then `gh workflow run update-check.yml` for both systems).
-4. Tick the remaining boxes with evidence and write the final report (§14 of the brief).
+To cut another release: change `version` in `app.config.json`, run `npm run sync`, add a
+CHANGELOG section, push, wait for green CI, then `git tag vX.Y.Z && git push origin vX.Y.Z`.
+After publishing, `gh workflow run update-check.yml -f from=<old> -f to=<new>` confirms that
+installed copies update themselves on both systems.
 
 Useful commands: `npm run check` (format, lint, types, unit tests), `npm run test:visual`
 (124 checks in WebKit and Chromium), `cargo clippy --all-targets -- -D warnings && cargo test` in
 `apps/desktop/src-tauri`, `npm run tauri -- build --debug --no-bundle`, then
-`node scripts/selftest.mjs --app apps/desktop/src-tauri/target/debug/numy [--plan apps/desktop/tests/selftest/shell.json]`.
+`node scripts/e2e.mjs --app apps/desktop/src-tauri/target/debug/numy` (the real app, end to end).
 
 ## Could not verify
 
 - **A real Windows PC.** Windows is covered by CI runners only: the app is built, driven end to
   end and photographed there, but nobody has used it by hand on Windows.
+- **Apple-silicon CI.** CI and the macOS release build run on Intel runners because Apple-silicon
+  runners were repeatedly unavailable; the Apple-silicon half of the universal app was checked
+  on this Mac instead (the full end-to-end suite on the installed release).
+- **A browser download on macOS.** The installed copy was fetched with `curl`, which sets no
+  quarantine flag. A browser download is quarantined and Gatekeeper rejects the ad-hoc-signed app
+  (`spctl` says "rejected"), so the first launch needs the steps in the README; those steps were
+  not walked through by hand.
 - **A physical press of the global shortcut on macOS.** It registers, and on Windows a real key
   press opens quick entry in CI; on macOS synthetic keys need Accessibility permission.
 - **Screens on this Mac.** No Screen Recording permission here, so the pictures of the running
