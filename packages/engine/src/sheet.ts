@@ -22,6 +22,8 @@ interface Slot {
 interface BlockItem {
   value?: Value;
   pending?: string[];
+  /** The line is invalid: totals that would include it fail instead of quietly leaving it out. */
+  failed?: boolean;
   version: number;
   live: LiveRef[];
   /** Counted by `sum`: a number that is not itself derived from the block. */
@@ -182,17 +184,18 @@ export class Sheet {
         state.block = [];
         state.sig = "";
         state.prev = undefined;
-      } else if (r.kind === "value" || r.kind === "pending") {
+      } else if (r.kind === "value" || r.kind === "pending" || r.kind === "error") {
         const item: BlockItem = {
           value: r.value,
           pending: hit.pending,
+          failed: r.kind === "error",
           version: hit.version,
           live: hit.live,
           countable:
             !hit.derived &&
-            (r.kind === "pending" || (r.value !== undefined && r.value.kind !== "date")),
+            (r.kind !== "value" || (r.value !== undefined && r.value.kind !== "date")),
         };
-        if (r.value || hit.pending) {
+        if (r.value || hit.pending || item.failed) {
           state.block.push(item);
           state.sig += `,${hit.version}`;
           state.prev = item;
@@ -277,6 +280,7 @@ export class Sheet {
         derived = true;
         const take = (item: BlockItem): Value => {
           for (const ref of item.live) live.set(ref.key, ref.quote);
+          if (item.failed) throw new CalcError("A line above could not be calculated");
           if (!item.value) throw new Pending(item.pending ?? []);
           return item.value;
         };
@@ -423,6 +427,7 @@ export class Sheet {
     const fingerprint = `${result.kind}|${result.text ?? ""}|${result.full ?? ""}|${result.message ?? ""}`;
     const same = stale !== undefined && stale.fingerprint === fingerprint;
     const version = same ? stale.version : ++this.counter;
+    if (derived && result.kind === "value") result.derived = true;
     if (def && def.version === 0)
       def.version = same && stale.def ? stale.def.version : ++this.counter;
     return { text, deps, result, def, version, fingerprint, derived, pending, live: refs() };

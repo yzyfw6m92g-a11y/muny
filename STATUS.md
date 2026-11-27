@@ -5,7 +5,7 @@ This file plus `git log` is the complete state of the build. The spec is
 first unchecked milestone item, build it, verify it the way a user would, commit, push, update
 this file. A box is checked only with evidence beside it.
 
-Last updated: 2026-11-27 (milestones 1, 2 and 4 done; next: 3 — sheet UI)
+Last updated: 2026-11-27 (milestones 1–4 done; next: 5 — solver)
 
 ## Milestones
 
@@ -16,7 +16,14 @@ Last updated: 2026-11-27 (milestones 1, 2 and 4 done; next: 3 — sheet UI)
       _Evidence: `npm run test:engine` → 688 tests pass; `packages/engine/test/golden.txt` holds 739
       cases; `test/sheet.test.ts` proves incremental re-evaluation; `test/perf.test.ts` keeps a
       keystroke in a 500-line sheet under 8 ms._
-- [ ] **3. Sheet UI and design system** — editor, result column, tokens, themes, fonts, title bar.
+- [x] **3. Sheet UI and design system** — editor, result column, tokens, themes, fonts, title bar.
+      _Evidence: real debug build driven by `scripts/selftest.mjs` — web-view snapshot
+      `docs/evidence/m3-sheet-debug-build-macos.png` (reviewed); traffic lights measured at
+      top 15 px, height 14 px in the 44 px title bar (centred). `npm run test:visual` → 18 passed:
+      sheet (macOS and Windows layouts) and sidebar search, light and dark, WebKit vs Chromium,
+      geometry within 1 px and under 1.5 % differing pixels
+      (`docs/evidence/m3-sheet-windows-layout-chromium.png`). `apps/desktop/tests/tokens.test.ts`
+      → 72 colour pairs meet WCAG AA in both themes._
 - [x] **4. Engine breadth** — percentages, units, currencies, dates and time zones, bases,
       aggregates, functions, finance helpers.
       _Evidence: corpus sections percentages, bases and bitwise, length … css units, currency

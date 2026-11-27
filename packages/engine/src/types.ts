@@ -210,6 +210,8 @@ export interface LineResult {
   spans: Span[];
   /** Prose the deterministic parser could not read: a candidate for LLM translation. */
   language?: boolean;
+  /** The line reads `sum`, `avg` or `prev`, so totals leave it out to avoid double counting. */
+  derived?: boolean;
   /** Names this line defines. */
   defines?: string;
   /** A quiet hint shown where a result would be (earlier lines of a system of equations). */

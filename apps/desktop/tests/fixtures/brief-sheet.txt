@@ -1,0 +1,36 @@
+# Trip to Lisbon
+flights = $420 * 2
+hotel = 135 EUR * 4
+food: 60 EUR * 5
+sum in USD
+// split three ways
+prev / 3
+
+20% of 150
+$80 - 15%
+25 is what % of 200
+5 km in miles
+72 °F in °C
+1.5 hours + 45 min
+today + 3 weeks
+3pm in Tokyo
+0xFF + 0b1010
+255 in hex
+sin(30°) + sqrt(16)
+
+x = 12
+y = x^2 / 3
+f(x) = 2x^2 + 3x - 5
+f(4)
+solve 2x + 3 = 11
+solve x^2 - 5x + 6 = 0
+
+100 USD in EUR
+1 BTC in USD
+AAPL
+10 AAPL + 5 MSFT in EUR
+S&P 500
+
+how much are 12 shares of nvidia in pounds
+tip 18% on $64.50 split 3 ways
+monthly payment on 400k at 6.5% over 30 years

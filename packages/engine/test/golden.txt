@@ -872,3 +872,16 @@ km →
 USD →
 3 km / 0 h → !Division by zero
 5 M →
+
+## failed lines in a block
+@sheet
+10 → 10
+1/0 → !Division by zero
+prev → !could not be calculated
+sum → !could not be calculated
+
+5 → 5
+some words here →
+prev * 2 → 10
+total → 5
+@end

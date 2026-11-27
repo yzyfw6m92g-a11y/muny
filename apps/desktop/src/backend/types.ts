@@ -1,0 +1,118 @@
+import type { QuoteState } from "@numy/engine";
+
+/** A sheet on disk: a plain UTF-8 text file in the sheets folder. */
+export interface DocMeta {
+  /** File name without extension; also the title shown in the sidebar. */
+  name: string;
+  /** Last modified, epoch ms. */
+  modified: number;
+  pinned: boolean;
+}
+
+export interface SearchHit {
+  name: string;
+  /** Zero-based line number. */
+  line: number;
+  text: string;
+}
+
+export interface QuoteBatch {
+  quotes: Record<string, QuoteState>;
+  /** True when the network could not be reached and everything is from the on-disk cache. */
+  offline: boolean;
+}
+
+export interface TranslateRequest {
+  line: string;
+  /** Names (never values) of variables and functions in scope. */
+  variables: string[];
+  functions: string[];
+  model: string;
+}
+
+export type TranslateResult =
+  | { ok: true; expression: string; note: string; ms: number }
+  | {
+      ok: false;
+      reason: "cannot_translate" | "no_key" | "refused" | "timeout" | "rate_limited" | "error";
+      message?: string;
+    };
+
+export interface UpdateInfo {
+  version: string;
+  notes: string;
+}
+
+export interface SaveFilter {
+  name: string;
+  extensions: string[];
+}
+
+export type AppEvent =
+  | { type: "menu"; id: string }
+  | { type: "window-focus"; focused: boolean }
+  | { type: "maximized"; maximized: boolean }
+  | { type: "docs-changed" }
+  | { type: "settings-changed" }
+  | { type: "update-ready"; version: string }
+  | { type: "quick-shown" };
+
+/**
+ * Everything the UI asks of the outside world. The desktop shell implements it in Rust; a
+ * browser implementation with in-memory data backs development and the visual tests.
+ */
+export interface Backend {
+  readonly kind: "tauri" | "mock";
+
+  // settings (an opaque JSON blob owned by the UI)
+  loadSettings(): Promise<unknown>;
+  saveSettings(settings: unknown): Promise<void>;
+
+  // sheets
+  docsFolder(): Promise<string>;
+  chooseDocsFolder(): Promise<string | null>;
+  listDocs(): Promise<DocMeta[]>;
+  readDoc(name: string): Promise<string>;
+  writeDoc(name: string, text: string): Promise<void>;
+  renameDoc(from: string, to: string): Promise<void>;
+  deleteDoc(name: string): Promise<void>;
+  setPinned(name: string, pinned: boolean): Promise<void>;
+  searchDocs(query: string): Promise<SearchHit[]>;
+  revealDocsFolder(): Promise<void>;
+
+  // live prices
+  fetchQuotes(keys: string[], force: boolean): Promise<QuoteBatch>;
+  cachedQuotes(): Promise<Record<string, QuoteState>>;
+
+  // secrets live in the OS keychain; the UI can only ask whether one exists
+  hasSecret(name: string): Promise<boolean>;
+  setSecret(name: string, value: string | null): Promise<void>;
+
+  // LLM assist
+  translate(request: TranslateRequest): Promise<TranslateResult>;
+
+  // system
+  copyText(text: string): Promise<void>;
+  saveFile(
+    suggestedName: string,
+    data: Uint8Array | string,
+    filters: SaveFilter[],
+  ): Promise<boolean>;
+  openExternal(url: string): Promise<void>;
+  setQuickEntryHotkey(combo: string | null): Promise<boolean>;
+  setLaunchAtLogin(enabled: boolean): Promise<void>;
+  checkForUpdate(): Promise<UpdateInfo | null>;
+  installUpdate(): Promise<void>;
+  restart(): Promise<void>;
+
+  // windows
+  minimize(): void;
+  toggleMaximize(): void;
+  closeWindow(): void;
+  hideQuickEntry(): void;
+  showMainWindow(): void;
+  /** Tell the shell the UI has painted, so the window can be shown without a flash. */
+  ready(): void;
+
+  on(listener: (event: AppEvent) => void): () => void;
+}

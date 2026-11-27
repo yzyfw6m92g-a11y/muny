@@ -1,5 +1,7 @@
 import { defineConfig } from "vite";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const appConfig = JSON.parse(
@@ -13,11 +15,21 @@ const appConfig = JSON.parse(
   version: string;
 };
 
+const require = createRequire(import.meta.url);
+const packageDir = (name: string) => dirname(require.resolve(`${name}/package.json`));
+
 // The Tauri CLI sets TAURI_ENV_* variables while it drives the dev server or a build.
 const isTauri = Boolean(process.env.TAURI_ENV_PLATFORM);
 
 export default defineConfig({
   clearScreen: false,
+  resolve: {
+    alias: {
+      // Font files are referenced from CSS through these aliases.
+      "@fonts/inter": packageDir("inter-ui"),
+      "@fonts/mono": packageDir("jetbrains-mono"),
+    },
+  },
   define: {
     __APP_NAME__: JSON.stringify(appConfig.name),
     __APP_SLUG__: JSON.stringify(appConfig.slug),

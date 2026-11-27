@@ -48,6 +48,31 @@ jobs:
       - run: npm ci
       - name: Engine tests and golden corpus
         run: npm run test:engine
+      - name: Desktop unit tests
+        run: npm run test -w @numy/desktop
+
+  visual:
+    name: Visual parity (WebKit vs Chromium)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install test browsers
+        run: npx playwright install chromium webkit
+        working-directory: apps/desktop
+      - name: Render every key screen in both engines and compare
+        run: npm run test:visual
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-parity
+          path: apps/desktop/tests/visual/__out__
+          retention-days: 30
 
   desktop:
     name: Debug build (${{ matrix.os }})

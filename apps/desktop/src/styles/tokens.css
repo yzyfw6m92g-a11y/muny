@@ -1,0 +1,177 @@
+/*
+ * Design tokens: every colour, size, radius, font and timing in the app is defined here and
+ * nowhere else. Both platforms use the same tokens; the two themes only swap the colours.
+ * tests/tokens.test.ts checks every text colour against its background for WCAG AA contrast.
+ */
+
+@font-face {
+  font-family: "Inter";
+  src: url("@fonts/inter/variable/InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("@fonts/mono/fonts/webfonts/JetBrainsMonoNL-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("@fonts/mono/fonts/webfonts/JetBrainsMonoNL-Italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: block;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("@fonts/mono/fonts/webfonts/JetBrainsMonoNL-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("@fonts/mono/fonts/webfonts/JetBrainsMonoNL-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  /* Type. Both families are bundled; Inter backs up the few symbols the monospace lacks, so
+     app text never falls through to a system font. */
+  --font-ui: "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", "Inter", monospace;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-md: 13px;
+  --text-lg: 15px;
+  --text-xl: 20px;
+  --text-2xl: 28px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --sheet-size: 15px;
+  --sheet-line: 1.8;
+
+  /* Space: a 4 px grid. */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+
+  /* Radii. */
+  --r1: 4px;
+  --r2: 6px;
+  --r3: 10px;
+  --r4: 14px;
+  --r-full: 999px;
+
+  /* Layout. */
+  --titlebar-h: 44px;
+  --sidebar-w: 236px;
+  --footer-h: 30px;
+  --control-h: 28px;
+  --sheet-max: 920px;
+  --result-w: clamp(150px, 34%, 320px);
+
+  /* Motion. */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --fast: 110ms;
+  --slow: 220ms;
+
+  /* Brand: Iris. The same hue as the logo tile. */
+  --iris: #6d56ef;
+}
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111113;
+  --bg-raised: #19191c;
+  --bg-sunken: #0c0c0e;
+  --bg-hover: #202024;
+  --bg-active: #29292e;
+  --line: #26262b;
+  --line-strong: #37373e;
+  --text: #ededf0;
+  --text-2: #a8a8b3;
+  --text-3: #8b8b97;
+  --accent: #a99cff;
+  --accent-hover: #c0b6ff;
+  --accent-fill: #6d56ef;
+  --accent-soft: rgba(124, 102, 245, 0.2);
+  --on-accent: #ffffff;
+  --danger: #ff8791;
+  --danger-fill: #d9364a;
+  --warn: #f1c067;
+  --ok: #6fdba6;
+  --shadow: 0 12px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --scrim: rgba(5, 5, 8, 0.6);
+  --selection: rgba(124, 102, 245, 0.34);
+
+  --syn-number: #ededf0;
+  --syn-operator: #9a9aa6;
+  --syn-unit: #86d3c5;
+  --syn-currency: #86d3c5;
+  --syn-variable: #f2c28b;
+  --syn-function: #9dbeff;
+  --syn-keyword: #a8a8b3;
+  --syn-ticker: #f5a6cb;
+  --syn-date: #e6d38a;
+  --syn-comment: #8b8b97;
+  --syn-header: #ffffff;
+  --syn-label: #a8a8b3;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #fbfbfc;
+  --bg-raised: #ffffff;
+  --bg-sunken: #f2f2f5;
+  --bg-hover: #ebebf0;
+  --bg-active: #e1e1e8;
+  --line: #e4e4ea;
+  --line-strong: #cfcfd8;
+  --text: #1b1b1f;
+  --text-2: #55555f;
+  --text-3: #6c6c78;
+  --accent: #5a44db;
+  --accent-hover: #4733c4;
+  --accent-fill: #6d56ef;
+  --accent-soft: rgba(109, 86, 239, 0.13);
+  --on-accent: #ffffff;
+  --danger: #c22a3e;
+  --danger-fill: #d9364a;
+  --warn: #8a5a00;
+  --ok: #107a4d;
+  --shadow: 0 12px 40px rgba(20, 20, 40, 0.16), 0 0 0 1px rgba(20, 20, 40, 0.08);
+  --scrim: rgba(30, 30, 45, 0.28);
+  --selection: rgba(109, 86, 239, 0.2);
+
+  --syn-number: #1b1b1f;
+  --syn-operator: #6c6c78;
+  --syn-unit: #0c6f66;
+  --syn-currency: #0c6f66;
+  --syn-variable: #94530c;
+  --syn-function: #2253c4;
+  --syn-keyword: #55555f;
+  --syn-ticker: #a82872;
+  --syn-date: #765e00;
+  --syn-comment: #6c6c78;
+  --syn-header: #000000;
+  --syn-label: #55555f;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fast: 0ms;
+    --slow: 0ms;
+  }
+}
