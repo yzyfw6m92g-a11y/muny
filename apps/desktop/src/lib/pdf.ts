@@ -66,7 +66,8 @@ function wrap(text: string, font: PDFFont, size: number, width: number): string[
     }
     return piece;
   };
-  for (const word of text.split(/(?<= )/)) {
+  // Words with the spaces that follow them. (No look-behind: older macOS web views lack it.)
+  for (const word of text.match(/\S+\s*|\s+/g) ?? []) {
     if (font.widthOfTextAtSize(current + word, size) <= width) current += word;
     else {
       if (current.trim()) lines.push(current.trimEnd());
