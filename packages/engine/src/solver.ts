@@ -134,8 +134,7 @@ function show(x: Dec, settings: EngineSettings, forceApprox = false): Shown {
       return { text, full: `${text} = ${full}`, exact: true };
     }
   }
-  const places =
-    r.abs().gte(1) || r.isZero() ? 4 : Math.min(3 - r.abs().log(10).floor().toNumber(), 20);
+  const places = r.abs().gte(1) || r.isZero() ? 4 : Math.min(3 - r.e, 20);
   return { text: formatNumber(r, settings, { max: places }), full, exact: false };
 }
 

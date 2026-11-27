@@ -100,3 +100,5 @@ jobs:
         run: npm run tauri -- build --debug --no-bundle
       - name: Clippy
         run: cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml -- -D warnings
+      - name: Rust tests (price providers against recorded responses, sheet storage)
+        run: cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml

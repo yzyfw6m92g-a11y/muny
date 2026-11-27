@@ -55,10 +55,13 @@ function roundingMode(settings: EngineSettings): Decimal.Rounding {
   return settings.rounding === "half-even" ? Decimal.ROUND_HALF_EVEN : Decimal.ROUND_HALF_UP;
 }
 
-/** Decimals needed to show `sig` significant digits of a number below 1. */
+/**
+ * Decimals needed to show `sig` significant digits of a number below 1. (`x.e` is the base-10
+ * exponent the decimal already carries: 0.0456 has e = -2.)
+ */
 function decimalsFor(x: Dec, sig: number): number {
   if (x.isZero()) return 0;
-  return Math.min(Math.max(sig - 1 - x.abs().log(10).floor().toNumber(), 0), 20);
+  return Math.min(Math.max(sig - 1 - x.e, 0), 20);
 }
 
 function group(digits: string, settings: EngineSettings, plain?: boolean): string {
@@ -72,7 +75,7 @@ function group(digits: string, settings: EngineSettings, plain?: boolean): strin
 }
 
 function scientific(x: Dec, settings: EngineSettings, places: number): string {
-  const exp = x.abs().log(10).floor().toNumber();
+  const exp = x.e;
   let mantissa = x.div(d(10).pow(exp)).toDecimalPlaces(places, roundingMode(settings));
   let e = exp;
   if (mantissa.abs().gte(10)) {
@@ -112,7 +115,7 @@ function fullNumber(n: Dec, settings: EngineSettings): string {
   if (!x.isFinite() || x.isZero()) return formatNumber(x, settings, { max: 0 });
   // Beyond the trusted digits, write the whole mantissa in scientific notation.
   if (x.abs().gte("1e30") || x.abs().lt("1e-9")) return scientific(x, settings, 29);
-  const intDigits = x.abs().log(10).floor().toNumber() + 1;
+  const intDigits = x.e + 1;
   return formatNumber(x, settings, {
     max: Math.min(Math.max(20 - intDigits, 0), 30),
     sciFrom: "1e30",
