@@ -1,0 +1,20 @@
+Auto-update from the published 1.0.0 to the published 1.0.1 on this Mac (2026-11-27)
+====================================================================================
+
+/Applications/Numy.app was installed from the v1.0.0 disk image (README download link,
+checksum verified). After v1.0.1 was published by the release workflow (run 46044867378),
+https://github.com/yzyfw6m92g-a11y/numy/releases/latest/download/latest.json reported 1.0.1.
+
+1. Numy 1.0.0 was started normally (open -a Numy), with no self-test mode and no flags.
+2. About 8 seconds later, with the app still running, the bundle's CFBundleShortVersionString
+   read 1.0.1: the app had found, verified and installed the update by itself.
+   codesign --verify --deep --strict passed on the updated bundle.
+3. Quit and started again; then, in self-test mode, the app reported:
+
+   Numy 1.0.1
+   unix 1795791600         Fri, 27 Nov 2026, 10:00 am
+   2 to the power of 10    1,024
+   half of 250             125
+   AAPL                    $358.54
+
+   `unix 1795791600` only works from 1.0.1 on, so the running code is the new version.
