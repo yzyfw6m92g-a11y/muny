@@ -78,7 +78,7 @@ Last updated: 2026-11-27 (milestones 1–9 done; the release workflow and docume
       layout typing into the sheet (`sin(30°) + ln(e)` → `1.5`, `0xFF AND 0b1010` → `10`, …);
       the tray icon; quick entry (typed, answered, Enter copied `$151.46`, window gone); closing
       to the tray; launch at login switched on and off (`afterEnable: true`, `afterDisable:
-  false` on both systems); and on Windows a real press of the global shortcut opening quick
+false` on both systems); and on Windows a real press of the global shortcut opening quick
       entry. Screens photographed on the runners: `docs/evidence/ci-windows-main-window.png`,
       `ci-windows-quick-entry.png`, `ci-windows-settings.png`, `ci-macos-main-window.png`,
       `ci-macos-quick-entry.png`. The same flows through the real buttons and menus, in WebKit and
