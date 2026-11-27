@@ -5,7 +5,7 @@ This file plus `git log` is the complete state of the build. The spec is
 first unchecked milestone item, build it, verify it the way a user would, commit, push, update
 this file. A box is checked only with evidence beside it.
 
-Last updated: 2026-11-27 (milestones 1–4 done; next: 5 — solver)
+Last updated: 2026-11-27 (milestones 1–5 done; next: 6 — live prices)
 
 ## Milestones
 
@@ -29,7 +29,11 @@ Last updated: 2026-11-27 (milestones 1–4 done; next: 5 — solver)
       _Evidence: corpus sections percentages, bases and bitwise, length … css units, currency
       formatting/conversion, live prices, dates, times and zones, finance all pass (same test run).
       Done ahead of milestone 3 — see Decisions._
-- [ ] **5. Solver.**
+- [x] **5. Solver.**
+      _Evidence: corpus section "solver" (51 cases) passes: linear (`solve 2x + 3 = 11` → `x = 4`),
+      quadratic (`x = 2, x = 3`), cubic and quartic, exact fractions (`x = 1/3`), linear systems
+      across lines and on one line, numeric with ≈ (`solve cos(x) = x` → `x ≈ 0.7391`), periodic
+      equations (six roots nearest zero, poles rejected), `for <var>`, user functions expanded._
 - [ ] **6. Live prices** — providers, cache, staleness UI, settings.
 - [ ] **7. LLM assist.**
 - [ ] **8. App shell** — documents, search, export, keypad, quick entry, tray, shortcuts, settings,

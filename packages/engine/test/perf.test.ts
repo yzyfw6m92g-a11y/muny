@@ -48,8 +48,9 @@ describe("performance", () => {
       // The edited line, the block total and the line that reads it.
       expect(result.recomputed).toBeLessThanOrEqual(3);
     }
-    // One frame at 60 Hz is 16.7 ms. CI machines are slow and noisy, hence the median.
-    expect(median(times)).toBeLessThan(8);
+    // One frame at 60 Hz is 16.7 ms. This takes about 0.15 ms on a laptop; the limit leaves
+    // room for slow, noisy CI machines while still failing long before a frame is at risk.
+    expect(median(times)).toBeLessThan(3);
   });
 
   it("evaluates the whole 500-line sheet from cold in a few frames", () => {

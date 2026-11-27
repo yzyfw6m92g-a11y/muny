@@ -885,3 +885,91 @@ some words here →
 prev * 2 → 10
 total → 5
 @end
+
+## solver
+solve 2x + 3 = 11 → x = 4
+solve x^2 - 5x + 6 = 0 → x = 2, x = 3
+solve 5 = 2x - 1 → x = 3
+solve x = 5 → x = 5
+solve 3x = 1 → x = 1/3
+solve 3x + 2 → x = -2/3
+solve x/4 = 2.5 → x = 10
+solve 2(x + 3) = 4x - 10 → x = 8
+solve 0.1x + 0.2 = 0.5 → x = 3
+solve x + 15% = 115 → x = 100
+solve 3x + $5 = $20 → x = 5
+solve 2x = 2x + 1 → no solution
+solve 2x + 2 = 2(x + 1) → true for every x
+solve x^2 = 16 → x = -4, x = 4
+solve x^2 = 2 → x ≈ -1.4142, x ≈ 1.4142
+solve x^2 + 1 = 0 → no real solution
+solve x^2 - 4x + 4 = 0 → x = 2
+solve 10x^2 - 3x - 1 = 0 → x = -0.2, x = 0.5
+solve 9x^2 = 1 → x = -1/3, x = 1/3
+solve x^3 - 6x^2 + 11x - 6 = 0 → x = 1, x = 2, x = 3
+solve x^3 = 27 → x = 3
+solve x^4 - 5x^2 + 4 = 0 → x = -2, x = -1, x = 1, x = 2
+solve x^3 - 2x - 5 = 0 → x ≈ 2.0946
+solve x^5 - x - 1 = 0 → x ≈ 1.1673
+solve cos(x) = x → x ≈ 0.7391
+solve 2^x = 8 → x = 3
+solve e^x = 10 → x ≈ 2.3026
+solve ln(x) = 1 → x ≈ 2.7183
+solve sqrt(x) = 4 → x = 16
+solve 1/x = 4 → x = 0.25
+solve sin(x) = 0.5 → x ≈ -5.7596, x ≈ -3.6652, x ≈ 0.5236, x ≈ 2.618, x ≈ 6.8068, x ≈ 8.9012, …
+solve tan(x) = 1 → x ≈ -8.6394, x ≈ -5.4978, x ≈ -2.3562, x ≈ 0.7854, x ≈ 3.927, x ≈ 7.0686, …
+solve t^2 = 16 for t → t = -4, t = 4
+solve x^2 - 5x + 6 = 0 for x → x = 2, x = 3
+solve 2x + y = 10, x - y = 2 → x = 4, y = 2
+solve x + y = 3 → !2 unknowns
+solve x*y = 6, x + y = 5 → !linear
+solve 2x + 3 = 11 for q → !no “q”
+solve ln(x) = → 
+solve →
+@sheet
+x = 12 → 12
+solve 2x + 3 = 11 → x = 4
+solve x^2 - 5x + 6 = 0 → x = 2, x = 3
+x → 12
+@end
+@sheet
+a = 2 → 2
+b = 3 → 3
+solve a*y + b = 11 → y = 4
+solve a*x + b = 11 for a → !Unknown name “x”
+x = 4 → 4
+solve a*x + b = 11 for a → a = 2
+solve a*x + b = 11 for b → b = 3
+@end
+@sheet
+f(x) = 2x^2 + 3x - 5
+solve f(x) = 39 → x = -5.5, x = 4
+solve f(t) = 0 → t = -2.5, t = 1
+@end
+@sheet
+solve 2x + y = 10 → (Part of a system of equations — solved on the last line)
+solve x - y = 2 → x = 4, y = 2
+@end
+@sheet
+solve x + y + z = 6 → (Part of a system of equations — solved on the last line)
+solve 2x - y = 0 → (Part of a system of equations — solved on the last line)
+solve z - x = 2 → x = 1, y = 2, z = 3
+@end
+@sheet
+solve x + y = 2 → (Part of a system of equations — solved on the last line)
+solve 2x + 2y = 4 → no single solution
+@end
+@sheet
+solve x + y = 2 → (Part of a system of equations — solved on the last line)
+solve x + y = 3 → no solution
+@end
+@sheet
+solve p + q = 7 → (Part of a system of equations — solved on the last line)
+solve p - q = 1 → p = 4, q = 3
+solve 2w = 9 → w = 4.5
+@end
+@sheet
+price = 40 → 40
+solve price * n = 1000 → n = 25
+@end

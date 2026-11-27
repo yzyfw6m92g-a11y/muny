@@ -74,6 +74,7 @@ export interface SheetResult {
   recomputed: number;
 }
 
+const SOLVE_WORD = /solve/i;
 const SOLVE_LINE = /^\s*(?:[^:=/]*?\p{L}[^:=/]*?:\s+)?solve\b/iu;
 
 /**
@@ -117,10 +118,11 @@ export class Sheet {
 
     // Consecutive `solve` lines may form a system; each needs to know its neighbours.
     const groups = new Map<number, { start: number; end: number }>();
+    const isSolve = (line: string) => SOLVE_WORD.test(line) && SOLVE_LINE.test(line);
     for (let i = 0; i < lines.length; i++) {
-      if (!SOLVE_LINE.test(lines[i])) continue;
+      if (!isSolve(lines[i])) continue;
       let end = i;
-      while (end + 1 < lines.length && SOLVE_LINE.test(lines[end + 1])) end++;
+      while (end + 1 < lines.length && isSolve(lines[end + 1])) end++;
       if (end > i) for (let k = i; k <= end; k++) groups.set(k, { start: i, end });
       i = end;
     }
@@ -205,21 +207,30 @@ export class Sheet {
     this.cache = next;
     this.byIndex = current;
 
-    const symbols: SheetSymbol[] = [];
-    for (const [name, slot] of scope) {
-      if (slot.entry.kind === "fn") {
-        symbols.push({
-          name,
-          kind: "fn",
-          line: slot.line,
-          detail: `${name}(${slot.entry.fn.params.join(", ")})`,
-        });
-      } else {
-        const detail = slot.entry.kind === "var" ? formatValue(slot.entry.value, env).text : "";
-        symbols.push({ name, kind: "var", line: slot.line, detail });
+    // Only autocomplete reads the symbol list, so it is built on demand.
+    let symbols: SheetSymbol[] | undefined;
+    const buildSymbols = (): SheetSymbol[] => {
+      const list: SheetSymbol[] = [];
+      for (const [name, slot] of scope) {
+        if (slot.entry.kind === "fn") {
+          const detail = `${name}(${slot.entry.fn.params.join(", ")})`;
+          list.push({ name, kind: "fn", line: slot.line, detail });
+        } else {
+          const detail = slot.entry.kind === "var" ? formatValue(slot.entry.value, env).text : "";
+          list.push({ name, kind: "var", line: slot.line, detail });
+        }
       }
-    }
-    return { lines: out, needed: [...needed], liveKeys: [...liveKeys], symbols, recomputed };
+      return list;
+    };
+    return {
+      lines: out,
+      needed: [...needed],
+      liveKeys: [...liveKeys],
+      get symbols() {
+        return (symbols ??= buildSymbols());
+      },
+      recomputed,
+    };
   }
 
   private fresh(

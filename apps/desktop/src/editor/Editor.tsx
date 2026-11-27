@@ -10,7 +10,7 @@ import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { EditorState, type Extension } from "@codemirror/state";
 import { drawSelection, EditorView, keymap, placeholder, type ViewUpdate } from "@codemirror/view";
 import { effect, signal } from "@preact/signals";
-import type { EvalEnv, LineResult, SheetResult, SheetSymbol } from "@numy/engine";
+import type { EvalEnv, LineResult, SheetResult } from "@numy/engine";
 import { h } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { backend } from "../backend";
@@ -46,7 +46,8 @@ export function environment(): EvalEnv {
 
 let view: EditorView | undefined;
 let openName: string | null = null;
-let symbols: SheetSymbol[] = [];
+/** The latest results; autocomplete reads its (lazily built) symbol list. */
+let latest: SheetResult | undefined;
 const states = new Map<string, EditorState>();
 let announceTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -95,7 +96,7 @@ function currentLineResult(state: EditorState): LineResult | undefined {
 function afterChange(state: EditorState, resultsChanged: boolean, selectionChanged: boolean) {
   const results = sheet.results(state);
   if (resultsChanged) {
-    symbols = results.symbols;
+    latest = results;
     if (results.needed.length) requestQuotes(results.needed);
     watchQuotes(results.liveKeys);
     liveCount.value = results.liveKeys.length;
@@ -133,7 +134,7 @@ function buildExtensions(): Extension[] {
     sheet.extension,
     ...extraExtensions,
     autocompletion({
-      override: [completionSource(() => symbols)],
+      override: [completionSource(() => latest?.symbols ?? [])],
       defaultKeymap: false,
       icons: false,
       selectOnOpen: false,
