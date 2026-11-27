@@ -4,6 +4,7 @@ export { Sheet, evaluateSheet, totalOf } from "./sheet";
 export type { SheetResult, SheetSymbol } from "./sheet";
 export { parseLine, FUNCTIONS, RESERVED } from "./parser";
 export { formatValue } from "./format";
+export { numbersIn, usesOnlyNumbersFrom } from "./assist";
 export { DEFAULT_SETTINGS, EMPTY_PRICES } from "./types";
 export type {
   EngineSettings,

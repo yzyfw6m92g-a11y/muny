@@ -26,8 +26,12 @@ export default defineConfig({
     timeout: 180_000,
   },
   projects: [
-    { name: "chromium", testMatch: /capture\.spec\.ts/, use: { browserName: "chromium" } },
-    { name: "webkit", testMatch: /capture\.spec\.ts/, use: { browserName: "webkit" } },
+    {
+      name: "chromium",
+      testMatch: /(capture|behaviour)\.spec\.ts/,
+      use: { browserName: "chromium" },
+    },
+    { name: "webkit", testMatch: /(capture|behaviour)\.spec\.ts/, use: { browserName: "webkit" } },
     // Runs after both captures and compares them.
     { name: "parity", testMatch: /parity\.spec\.ts/, dependencies: ["chromium", "webkit"] },
   ],

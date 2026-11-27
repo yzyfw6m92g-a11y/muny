@@ -3,7 +3,11 @@
 //
 //   node scripts/selftest.mjs --app <path to .app | binary> [--plan <plan.json>] [--out <dir>]
 //                             [--sheet <file.txt>] [--settings <json>] [--offline]
-//                             [--timeout <seconds>]
+//                             [--llm-mock | --llm-mock-no-beta] [--timeout <seconds>]
+//
+// --llm-mock runs a local stand-in for the Anthropic API (scripts/llm-mock.mjs), so that AI
+// assist can be exercised with no key; what the app sent it is written to llm-requests.json.
+// With ANTHROPIC_API_KEY set in the environment and no --llm-mock, the real API is used.
 //
 // Without --plan, a default plan opens the brief's acceptance sheet (or --sheet), waits for
 // live prices, records every line's result and snapshots the window. Output goes to
@@ -23,6 +27,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { startLlmMock } from "./llm-mock.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const args = process.argv.slice(2);
@@ -74,11 +79,21 @@ else {
 }
 writeFileSync(join(out, "plan.json"), JSON.stringify(plan, null, 2));
 
+const mock =
+  args.includes("--llm-mock") || args.includes("--llm-mock-no-beta")
+    ? await startLlmMock({ rejectBeta: args.includes("--llm-mock-no-beta") })
+    : null;
+// The app reads keys from its keychain; a self-test gets them from the environment instead.
+const llmKey = mock ? "sk-ant-selftest-not-a-real-key" : process.env.ANTHROPIC_API_KEY;
+
 const timeout = Number(arg("timeout", "90")) * 1000;
+const { ANTHROPIC_API_KEY: _unused, ...inherited } = process.env;
 const child = spawn(binaryOf(appPath), [], {
   env: {
-    ...process.env,
+    ...inherited,
     APP_SELFTEST_DIR: out,
+    ...(llmKey ? { APP_SELFTEST_KEY_ANTHROPIC: llmKey } : {}),
+    ...(mock ? { APP_SELFTEST_LLM_URL: mock.url } : {}),
     // --offline: point every request at a dead local port, as if the network were down.
     ...(args.includes("--offline")
       ? {
@@ -95,8 +110,12 @@ const timer = setTimeout(() => {
   child.kill("SIGKILL");
 }, timeout);
 
-child.on("exit", (code, signal) => {
+child.on("exit", async (code, signal) => {
   clearTimeout(timer);
+  if (mock) {
+    writeFileSync(join(out, "out/llm-requests.json"), JSON.stringify(mock.requests, null, 2));
+    await mock.close();
+  }
   const results = join(out, "out/results.json");
   const failed = join(out, "out/error.txt");
   if (existsSync(failed)) console.error(readFileSync(failed, "utf8"));

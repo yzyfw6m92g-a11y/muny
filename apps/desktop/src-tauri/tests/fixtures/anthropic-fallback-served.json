@@ -1,0 +1,49 @@
+{
+  "_note": "Built from the documented Messages API response shape, not recorded: no API key was available when this was written.",
+  "id": "msg_01ExampleNumyFixture0000001",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-opus-5",
+  "content": [
+    {
+      "type": "fallback",
+      "from": {
+        "model": "claude-opus-5-5"
+      },
+      "to": {
+        "model": "claude-opus-5"
+      }
+    },
+    {
+      "type": "thinking",
+      "thinking": "",
+      "signature": "EqoBCkYIBxgCKkDexampleOnly2"
+    },
+    {
+      "type": "text",
+      "text": "{\"translatable\": true, \"expression\": \"12 NVDA in GBP\", \"note\": \"12 Nvidia shares in pounds\"}"
+    }
+  ],
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "usage": {
+    "input_tokens": 46,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 1180,
+    "output_tokens": 61,
+    "iterations": [
+      {
+        "type": "message",
+        "model": "claude-opus-5-5",
+        "input_tokens": 1226,
+        "output_tokens": 0
+      },
+      {
+        "type": "fallback_message",
+        "model": "claude-opus-5",
+        "input_tokens": 1226,
+        "output_tokens": 58
+      }
+    ]
+  }
+}

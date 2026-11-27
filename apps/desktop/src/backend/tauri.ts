@@ -48,6 +48,7 @@ export function createTauriBackend(): Backend {
     setSecret: (name, value) => invoke("secret_set", { name, value }),
 
     translate: (request: TranslateRequest) => invoke<TranslateResult>("llm_translate", { request }),
+    cancelTranslate: (id) => void invoke("llm_cancel", { id }),
 
     copyText: (text) => invoke("copy_text", { text }),
     saveFile: (suggestedName, data, filters: SaveFilter[]) =>

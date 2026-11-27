@@ -11,6 +11,7 @@ import {
   gutter,
   GutterMarker,
   ViewPlugin,
+  WidgetType,
   type DecorationSet,
   type ViewUpdate,
 } from "@codemirror/view";
@@ -26,12 +27,19 @@ import {
 
 /** Dispatched when something outside the text changed: settings, prices, the clock. */
 export const environmentChanged = StateEffect.define<null>();
+/** Dispatched when only what is drawn beside the text changed (a translation is on its way). */
+export const marksChanged = StateEffect.define<null>();
 
 export interface SheetHost {
   env(): EvalEnv;
   /** A result was clicked. */
   onCopy(result: LineResult, el: HTMLElement): void;
   onHover(result: LineResult | null, el: HTMLElement | null): void;
+  /** LLM assist: whether a translation of this line is on its way, and the note on one that came. */
+  assist(line: string): { waiting: boolean; note?: string };
+  /** The "read as" text beside a line was clicked: put the expression in the line's place. */
+  onAccept(lineNumber: number, expression: string): void;
+  onHint(text: string | null, el: HTMLElement | null): void;
 }
 
 const docLines = (state: EditorState): string[] => {
@@ -105,6 +113,76 @@ class ResultMarker extends GutterMarker {
   }
 }
 
+// ── how a line was read ────────────────────────────────────────────────────────────────────
+
+/**
+ * Shown after a line that an AI model translated: the expression it was read as, which is
+ * what the result beside it was calculated from. Clicking it (or Tab) replaces the line.
+ */
+class ReadingWidget extends WidgetType {
+  constructor(
+    readonly line: number,
+    /** `null` while the translation is still on its way. */
+    readonly expression: string | null,
+    readonly note: string,
+    readonly active: boolean,
+    readonly host: SheetHost,
+  ) {
+    super();
+  }
+
+  override eq(other: ReadingWidget): boolean {
+    return (
+      other.line === this.line &&
+      other.expression === this.expression &&
+      other.note === this.note &&
+      other.active === this.active
+    );
+  }
+
+  override toDOM(): HTMLElement {
+    const el = document.createElement("span");
+    el.className = "ghost";
+    el.dataset.ghostLine = String(this.line);
+    const badge = document.createElement("span");
+    badge.className = "ghost-ai";
+    badge.textContent = "AI";
+    el.append(badge);
+    if (this.expression === null) {
+      el.classList.add("ghost-wait");
+      el.append("reading…");
+      el.setAttribute("aria-label", "An AI model is reading this line");
+      return el;
+    }
+    const expression = this.expression;
+    const code = document.createElement("b");
+    code.textContent = expression;
+    el.append("read as: ", code);
+    if (this.active) {
+      const key = document.createElement("kbd");
+      key.textContent = "Tab";
+      el.append(key);
+    }
+    el.setAttribute("role", "button");
+    el.setAttribute(
+      "aria-label",
+      `Read by AI as ${expression}. Press Tab on this line to replace it with that.`,
+    );
+    el.addEventListener("mousedown", (e) => e.preventDefault());
+    el.addEventListener("click", () => this.host.onAccept(this.line, expression));
+    const hint =
+      (this.note ? `${this.note[0].toUpperCase()}${this.note.slice(1)}. ` : "") +
+      "An AI model read the line; the app did the arithmetic. Click to replace the line.";
+    el.addEventListener("mouseenter", () => this.host.onHint(hint, el));
+    el.addEventListener("mouseleave", () => this.host.onHint(null, null));
+    return el;
+  }
+
+  override ignoreEvent(): boolean {
+    return true;
+  }
+}
+
 // ── highlighting ───────────────────────────────────────────────────────────────────────────
 
 const marks = new Map<HighlightClass, Decoration>();
@@ -115,19 +193,30 @@ const markFor = (cls: HighlightClass) => {
 };
 const headerLine = Decoration.line({ class: "cm-header-line" });
 
-function buildDecorations(view: EditorView, sheet: SheetResult): DecorationSet {
+function buildDecorations(view: EditorView, sheet: SheetResult, host: SheetHost): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>();
   const results = sheet.lines;
+  const cursor = view.state.doc.lineAt(view.state.selection.main.head).number;
   for (const { from, to } of view.visibleRanges) {
     for (let pos = from; pos <= to;) {
       const line = view.state.doc.lineAt(pos);
-      const spans = results[line.number - 1]?.spans ?? [];
+      const result = results[line.number - 1];
+      const spans = result?.spans ?? [];
       if (spans.length === 1 && spans[0].cls === "header")
         builder.add(line.from, line.from, headerLine);
       for (const span of [...spans].sort((a, b) => a.from - b.from)) {
         const start = line.from + span.from;
         const end = Math.min(line.from + span.to, line.to);
         if (end > start) builder.add(start, end, markFor(span.cls));
+      }
+      if (result?.language || result?.reading !== undefined) {
+        const { waiting, note } = host.assist(line.text);
+        const reading = result.reading ?? (waiting ? null : undefined);
+        if (reading !== undefined) {
+          const active = line.number === cursor;
+          const widget = new ReadingWidget(line.number, reading, note ?? "", active, host);
+          builder.add(line.to, line.to, Decoration.widget({ widget, side: 1 }));
+        }
       }
       pos = line.to + 1;
     }
@@ -181,15 +270,18 @@ export function sheetExtension(host: SheetHost): SheetExtension {
     class {
       decorations: DecorationSet;
       constructor(view: EditorView) {
-        this.decorations = buildDecorations(view, resultsOf(view.state));
+        this.decorations = buildDecorations(view, resultsOf(view.state), host);
       }
       update(update: ViewUpdate) {
+        const line = (state: EditorState) => state.doc.lineAt(state.selection.main.head).number;
         if (
           update.docChanged ||
           update.viewportChanged ||
-          resultsOf(update.startState) !== resultsOf(update.state)
+          resultsOf(update.startState) !== resultsOf(update.state) ||
+          line(update.startState) !== line(update.state) ||
+          update.transactions.some((tr) => tr.effects.some((e) => e.is(marksChanged)))
         ) {
-          this.decorations = buildDecorations(update.view, resultsOf(update.state));
+          this.decorations = buildDecorations(update.view, resultsOf(update.state), host);
         }
       }
     },

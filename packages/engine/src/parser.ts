@@ -664,6 +664,12 @@ class Parser {
           e = { k: "bin", op: "^", a: e, b: { k: "num", v: d(lower === "squared" ? 2 : 3) } };
           continue;
         }
+        // `15 percent` is `15%`.
+        if ((lower === "percent" || lower === "pct") && !hasUnit && !this.kindOf(t.s)) {
+          this.next("number");
+          e = { k: "pct", e };
+          continue;
+        }
         if (hasUnit) break;
         const cands = this.tryUnit(true);
         if (!cands) break;
@@ -1160,9 +1166,11 @@ const DEFAULT_CLASS: Partial<Record<Token["t"], HighlightClass>> = {
   index: "ticker",
 };
 
+const letterWords = (toks: Token[]) =>
+  toks.filter((t) => t.t === "word" && /^\p{L}{2,}$/u.test(t.s)).length;
+
 function looksLikeLanguage(toks: Token[]): boolean {
-  const words = toks.filter((t) => t.t === "word" && /^\p{L}{2,}$/u.test(t.s)).length;
-  if (words < 2) return false;
+  if (letterWords(toks) < 2) return false;
   const hasNumber = toks.some(
     (t) => t.t === "num" || t.t === "time" || t.t === "date" || t.t === "cur",
   );
@@ -1253,5 +1261,8 @@ export function parseLine(src: string, env: ParseEnv): Parsed {
     const cls = t.cls ?? DEFAULT_CLASS[t.t];
     if (cls) spans.push({ from: t.start + offset, to: t.end + offset, cls });
   }
-  return done(stmt, names);
+  // A line that fails to parse but is plainly phrased in words (`40 hours at $28 per hour`)
+  // is also worth offering to a translator.
+  const worded = stmt.s === "invalid" && looksLikeLanguage(toks) && letterWords(toks) >= 3;
+  return done(stmt, names, worded);
 }

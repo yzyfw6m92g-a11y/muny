@@ -269,13 +269,28 @@ export class Sheet {
     const live = new Map<string, Quote>();
     let derived = false;
     let needsSource = false;
+    /** The line failed only because a price could not be had right now. */
+    let waitingOnData = false;
     const versionOf = (name: string) => scope.get(name)?.version ?? 0;
     const kind = (name: string) => {
       deps.names.set(name, versionOf(name));
       const entry = scope.get(name)?.entry;
       return !entry ? undefined : entry.kind === "fn" ? "fn" : "var";
     };
-    const parsed = parseLine(text, { settings: env.settings, kind });
+    const written = parseLine(text, { settings: env.settings, kind });
+    // Plain language the parser could not read may have been translated into an expression
+    // (LLM assist). Only a calculation may stand in for the line — never a definition, which
+    // would change what other lines mean.
+    let parsed = written;
+    let reading: string | undefined;
+    if ((written.stmt.s === "text" || written.stmt.s === "invalid") && written.language) {
+      const expression = env.translate?.(text)?.trim();
+      const read = expression ? parseLine(expression, { settings: env.settings, kind }) : undefined;
+      if (read && (read.stmt.s === "expr" || read.stmt.s === "solve")) {
+        parsed = { ...read, spans: written.spans };
+        reading = expression;
+      }
+    }
     for (const name of parsed.names) deps.names.set(name, versionOf(name));
 
     const host: EvalHost = {
@@ -327,10 +342,11 @@ export class Sheet {
               ? `No price found for ${symbol}`
               : q.error === "no_source"
                 ? "Stock and index prices need a data source — choose one in Settings"
-                : `No price for ${symbol} yet — offline?`,
+                : `No price for ${symbol} yet — its source could not be reached`,
           );
           err.notFound = q.error === "not_found";
           if (q.error === "no_source") needsSource = true;
+          if (q.error !== "not_found") waitingOnData = true;
           throw err;
         }
         live.set(key, q);
@@ -374,7 +390,12 @@ export class Sheet {
           result = { kind: "empty", spans, ...(parsed.language ? { language: true } : {}) };
           break;
         case "invalid":
-          result = { kind: "error", message: stmt.message, spans };
+          result = {
+            kind: "error",
+            message: stmt.message,
+            spans,
+            ...(parsed.language ? { language: true } : {}),
+          };
           break;
         case "expr": {
           // A unit on its own (`km`) is a word, not a calculation.
@@ -448,13 +469,26 @@ export class Sheet {
       } else throw err;
     }
 
+    if (reading !== undefined) {
+      // A translation that does not calculate is no translation: the line shows nothing, as
+      // it would have without one. (Waiting for a price is different: that will resolve.)
+      const usable =
+        result.kind === "value" ||
+        result.kind === "pending" ||
+        (result.kind === "error" && waitingOnData);
+      if (usable) result = { ...result, reading };
+      else if (written.stmt.s === "invalid")
+        result = { kind: "error", message: written.stmt.message, spans, language: true };
+      else result = { kind: "empty", spans, language: true };
+    }
+
     // Keep the old version when the outcome is unchanged, so lines below stay cached.
     // The quotes behind a result are part of its identity: when one turns stale or is
     // refreshed, lines that read this one through `prev`, `sum` or a variable must follow.
     const quoted = refs()
       .map((ref) => `${ref.key}@${ref.quote.ts}${ref.quote.stale ? "!" : ""}`)
       .join(",");
-    const fingerprint = `${result.kind}|${result.text ?? ""}|${result.full ?? ""}|${result.message ?? ""}|${quoted}`;
+    const fingerprint = `${result.kind}|${result.text ?? ""}|${result.full ?? ""}|${result.message ?? ""}|${result.reading ?? ""}|${quoted}`;
     const same = stale !== undefined && stale.fingerprint === fingerprint;
     const version = same ? stale.version : ++this.counter;
     if (derived && result.kind === "value") result.derived = true;

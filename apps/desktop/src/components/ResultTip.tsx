@@ -33,8 +33,25 @@ function symbolOf(key: string): string {
 
 /** Hover card for a result: full precision, and for live values the source and timestamp. */
 export function ResultTip({ result }: { result: LineResult }) {
-  if (result.kind === "error") return <span>{result.message}</span>;
-  if (result.kind === "pending") return <span>Waiting for live prices…</span>;
+  const reading = result.reading && (
+    <div class="tip-read">
+      Read by AI as <b>{result.reading}</b>
+    </div>
+  );
+  if (result.kind === "error")
+    return (
+      <div>
+        <span>{result.message}</span>
+        {reading}
+      </div>
+    );
+  if (result.kind === "pending")
+    return (
+      <div>
+        <span>Waiting for live prices…</span>
+        {reading}
+      </div>
+    );
   if (result.kind === "empty") return <span>{result.note}</span>;
   const live = result.live ?? [];
   return (
@@ -58,6 +75,7 @@ export function ResultTip({ result }: { result: LineResult }) {
           ))}
         </div>
       )}
+      {reading}
       {result.stale && (
         <div class="tip-warn">
           {priceStatus.value.offline ? "Offline" : "Not refreshed"} — showing the last saved price.

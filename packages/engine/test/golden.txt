@@ -386,6 +386,14 @@ percentage change between 50 and 75 → 50%
 (10 + 5)% of 200 → 30
 $50 is what % of $200 → 25%
 
+# the word works like the sign
+10 percent of 50 → 5
+50 minus 10 percent → 45
+$80 - 15 percent → $68.00
+20 pct of 150 → 30
+150 + 20 percent → 180
+12.5 percent → 12.5%
+
 ## bases and bitwise
 0xFF → 255
 0b1010 → 10

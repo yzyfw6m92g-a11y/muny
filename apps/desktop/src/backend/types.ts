@@ -30,19 +30,40 @@ export interface QuoteOptions {
 }
 
 export interface TranslateRequest {
+  /** Chosen by the caller, so that the request can be cancelled when the line is edited. */
+  id: number;
   line: string;
   /** Names (never values) of variables and functions in scope. */
   variables: string[];
   functions: string[];
   model: string;
+  /** Ask again even if an answer is saved (used when measuring latency). */
+  fresh?: boolean;
 }
 
 export type TranslateResult =
-  | { ok: true; expression: string; note: string; ms: number }
+  | {
+      ok: true;
+      expression: string;
+      note: string;
+      /** Round trip in milliseconds; zero when the answer was already saved. */
+      ms: number;
+      cached?: boolean;
+    }
   | {
       ok: false;
-      reason: "cannot_translate" | "no_key" | "refused" | "timeout" | "rate_limited" | "error";
+      reason:
+        | "cannot_translate"
+        | "no_key"
+        | "bad_key"
+        | "refused"
+        | "timeout"
+        | "rate_limited"
+        | "cancelled"
+        | "error";
       message?: string;
+      /** Seconds until it is worth asking again. */
+      retryIn?: number;
     };
 
 export interface UpdateInfo {
@@ -97,6 +118,8 @@ export interface Backend {
 
   // LLM assist
   translate(request: TranslateRequest): Promise<TranslateResult>;
+  /** Stop waiting for a translation whose line has changed. */
+  cancelTranslate(id: number): void;
 
   // system
   copyText(text: string): Promise<void>;

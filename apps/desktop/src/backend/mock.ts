@@ -69,7 +69,16 @@ const TRANSLATIONS: Record<string, { expression: string; note: string }> = {
   },
   "monthly payment on 400k at 6.5% over 30 years": {
     expression: "pmt(400k, 6.5%, 30 years)",
-    note: "loan payment",
+    note: "monthly loan payment",
+  },
+  "40 hours at $28 per hour": {
+    expression: "$28/hour * 40 hours",
+    note: "hours times hourly rate",
+  },
+  // A reply that brings in a number of its own: the app must throw it away.
+  "what is 3 apples at the usual price": {
+    expression: "3 * $0.79",
+    note: "apples at 79 cents",
   },
 };
 
@@ -160,10 +169,17 @@ export function createMockBackend(): Backend {
     },
 
     translate: async (request: TranslateRequest): Promise<TranslateResult> => {
+      // Tests read this to check what was asked — and that nothing was, when it should not be.
+      const asked = ((window as unknown as { __asked?: TranslateRequest[] }).__asked ??= []);
+      asked.push(request);
       if (!secrets.has("anthropic")) return { ok: false, reason: "no_key" };
+      // ?llm=slow leaves requests hanging, to show the waiting state.
+      if (params.get("llmDelay") === "forever") return new Promise(() => {});
+      await new Promise((resolve) => setTimeout(resolve, 120));
       const hit = TRANSLATIONS[request.line.trim().toLowerCase()];
       return hit ? { ok: true, ...hit, ms: 480 } : { ok: false, reason: "cannot_translate" };
     },
+    cancelTranslate: () => {},
 
     copyText: async (text) => {
       try {

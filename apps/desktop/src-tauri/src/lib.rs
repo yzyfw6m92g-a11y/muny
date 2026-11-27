@@ -1,5 +1,6 @@
 mod desktop;
 mod docs;
+mod llm;
 mod quotes;
 mod secrets;
 mod selftest;
@@ -113,6 +114,7 @@ pub fn run() {
         )
         .manage(shell::AppState::default())
         .manage(quotes::QuoteStore::default())
+        .manage(llm::Assist::default())
         .invoke_handler(tauri::generate_handler![
             shell::settings_load,
             shell::settings_save,
@@ -141,6 +143,8 @@ pub fn run() {
             quotes::quotes_fetch,
             secrets::secret_exists,
             secrets::secret_set,
+            llm::llm_translate,
+            llm::llm_cancel,
             selftest::selftest_plan,
             selftest::selftest_write,
             selftest::selftest_snapshot,

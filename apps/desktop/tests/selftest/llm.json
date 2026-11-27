@@ -1,0 +1,19 @@
+{
+  "steps": [
+    { "do": "settings", "patch": { "allowUnofficialStocks": true } },
+    {
+      "do": "sheet",
+      "name": "Plain English",
+      "text": "rent = $1450\nhow much are 12 shares of nvidia in pounds\ntip 18% on $64.50 split 3 ways\nmonthly payment on 400k at 6.5% over 30 years\n40 hours at $28 per hour\nwhat's half of the rent\nwhat is 3 apples at the usual price\nconvert 100 dollars to euros at today's rate\ncall the bank about the 3 missing payments\noverloaded then 7 times 6\nplease refuse these 2 things\n"
+    },
+    { "do": "waitAssist", "ms": 30000 },
+    { "do": "waitPrices", "ms": 25000 },
+    { "do": "results", "file": "results.json" },
+    { "do": "snapshot", "file": "llm.png" },
+    { "do": "line", "n": 3 },
+    { "do": "key", "key": "Tab" },
+    { "do": "waitAssist", "ms": 10000 },
+    { "do": "results", "file": "after-accept.json" },
+    { "do": "exit" }
+  ]
+}

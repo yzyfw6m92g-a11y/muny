@@ -15,6 +15,15 @@ import { h } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import { backend } from "../backend";
 import { ResultTip } from "../components/ResultTip";
+import {
+  assistMarks,
+  assistNote,
+  assistTick,
+  considerSheet,
+  hasKey,
+  noteEdit as noteTyping,
+  readingOf,
+} from "../state/assist";
 import { currentDoc, noteEdit, reloadTick, textOf } from "../state/docs";
 import { priceBook, pricesTick, requestQuotes, watchQuotes } from "../state/prices";
 import { settings } from "../state/settings";
@@ -29,7 +38,13 @@ import {
   showTooltip,
 } from "../state/ui";
 import { completionSource } from "./complete";
-import { environmentChanged, footerTotalOf, sheetExtension, type SheetHost } from "./sheet";
+import {
+  environmentChanged,
+  footerTotalOf,
+  marksChanged,
+  sheetExtension,
+  type SheetHost,
+} from "./sheet";
 import { editorTheme } from "./theme";
 
 const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -44,7 +59,9 @@ export function environment(): EvalEnv {
     timeZone: localZone,
     prices: priceBook,
     isKnownTicker,
-    epoch: tickersEpoch.value,
+    // Either a longer ticker list or a new AI reading means every line is worth another look.
+    epoch: tickersEpoch.value * 1_000_000 + assistTick.value,
+    translate: readingOf,
   };
 }
 
@@ -88,6 +105,9 @@ const host: SheetHost = {
     if (result.kind === "empty" && !result.note) return hideTooltip();
     showTooltip(el, h(ResultTip, { result }), "left");
   },
+  assist: assistNote,
+  onAccept: (line, expression) => editor.replaceLine(line, expression),
+  onHint: (text, el) => (text && el ? showTooltip(el, text, "bottom") : hideTooltip()),
 };
 
 const sheet = sheetExtension(host);
@@ -106,6 +126,10 @@ function afterChange(state: EditorState, resultsChanged: boolean, selectionChang
     liveCount.value = results.liveKeys.length;
     needsSource.value = results.lines.reduce((n, l) => n + (l.needsSource ? 1 : 0), 0);
     if (view) for (const listener of resultListeners) listener(results, view);
+    // Lines the calculator could not read may be worth asking an AI model about.
+    const lines: string[] = [];
+    for (const line of state.doc.iterLines()) lines.push(line);
+    considerSheet(results, lines, state.doc.lineAt(state.selection.main.head).number - 1);
   }
   if (resultsChanged || selectionChanged) {
     footerTotal.value = footerTotalOf(state, results, environment());
@@ -125,6 +149,7 @@ function afterChange(state: EditorState, resultsChanged: boolean, selectionChang
 
 function onUpdate(update: ViewUpdate) {
   if (update.docChanged && openName) noteEdit(openName, update.state.doc.toString());
+  if (update.docChanged) noteTyping();
   const changed = sheet.results(update.startState) !== sheet.results(update.state);
   if (changed || update.selectionSet) afterChange(update.state, changed, update.selectionSet);
 }
@@ -152,8 +177,19 @@ function buildExtensions(): Extension[] {
       {
         key: "Tab",
         run: (v) => {
-          if (completionStatus(v.state) !== "active") return false;
-          if (!selectedCompletion(v.state)) moveCompletionSelection(true)(v);
+          const suggesting = completionStatus(v.state) === "active";
+          // A suggestion picked with the arrow keys comes first.
+          if (suggesting && selectedCompletion(v.state)) return acceptCompletion(v);
+          // On a line an AI model has read, Tab takes its reading.
+          const line = v.state.doc.lineAt(v.state.selection.main.head);
+          const reading = sheet.results(v.state).lines[line.number - 1]?.reading;
+          if (reading !== undefined) {
+            closeCompletion(v);
+            editor.replaceLine(line.number, reading);
+            return true;
+          }
+          if (!suggesting) return false;
+          moveCompletionSelection(true)(v);
           return acceptCompletion(v);
         },
       },
@@ -278,10 +314,22 @@ export function Editor() {
       }),
       effect(() => {
         void settings.value.engine;
+        void settings.value.llmEnabled;
+        void hasKey.value;
+        void assistTick.value;
         void pricesTick.value;
         void clockTick.value;
         void tickersEpoch.value;
         editor.refresh();
+      }),
+      effect(() => {
+        void assistMarks.value;
+        if (!view) return;
+        view.dispatch({ effects: marksChanged.of(null) });
+        // Something is about to be shown beside a line: move the list of suggestions out of
+        // its way, unless one has been picked.
+        if (completionStatus(view.state) === "active" && !selectedCompletion(view.state))
+          closeCompletion(view);
       }),
     ];
     // Tick at the top of each minute.

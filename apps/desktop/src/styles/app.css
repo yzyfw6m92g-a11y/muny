@@ -630,7 +630,15 @@
   font-style: normal;
   font-weight: var(--weight-semibold);
   letter-spacing: 0.04em;
+  /* A fixed line height: left to the engine, WebKit and Chromium place the badge a pixel apart. */
+  line-height: 15px;
   vertical-align: 1px;
+}
+.ghost[role="button"] {
+  cursor: pointer;
+}
+.ghost-wait {
+  font-style: normal;
 }
 .ghost kbd {
   margin-left: 8px;
@@ -798,6 +806,14 @@
 }
 .tip-warn {
   color: var(--warn);
+}
+.tip-read {
+  color: var(--text-2);
+}
+.tip-read b {
+  font-family: var(--font-mono);
+  font-weight: var(--weight-regular);
+  color: var(--text);
 }
 .tip-hint {
   color: var(--text-3);

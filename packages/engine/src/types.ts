@@ -165,6 +165,12 @@ export interface EvalEnv {
   isKnownTicker?: (symbol: string) => boolean;
   /** Bump to make every cached line re-evaluate (for example once the symbol list has loaded). */
   epoch?: number;
+  /**
+   * LLM assist: the expression a line of plain language has been translated to, if the host
+   * has one. The engine then calculates that expression in the line's place, so the number is
+   * still the engine's own. Bump `epoch` when the answers change.
+   */
+  translate?: (line: string) => string | undefined;
 }
 
 export type HighlightClass =
@@ -220,8 +226,14 @@ export interface LineResult {
   /** True when a result is an approximation (numeric solver). */
   approx?: boolean;
   spans: Span[];
-  /** Prose the deterministic parser could not read: a candidate for LLM translation. */
+  /**
+   * Plain language the deterministic parser could not read: a candidate for LLM translation.
+   * Set on prose that mentions a number or asks a question, and on worded lines that fail to
+   * parse.
+   */
   language?: boolean;
+  /** The expression this line was read as, when its result comes from an LLM translation. */
+  reading?: string;
   /** The line reads `sum`, `avg` or `prev`, so totals leave it out to avoid double counting. */
   derived?: boolean;
   /** The line needs a stock or index price and no data source has been chosen yet. */

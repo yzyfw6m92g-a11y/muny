@@ -5,7 +5,7 @@ This file plus `git log` is the complete state of the build. The spec is
 first unchecked milestone item, build it, verify it the way a user would, commit, push, update
 this file. A box is checked only with evidence beside it.
 
-Last updated: 2026-11-27 (milestones 1–6 done; the app shell of milestone 8 is partly built; next is milestone 7, LLM assist — see _Resume here_)
+Last updated: 2026-11-27 (milestones 1–7 done; the app shell of milestone 8 is partly built and is next — see _Resume here_)
 
 ## Milestones
 
@@ -51,7 +51,24 @@ Last updated: 2026-11-27 (milestones 1–6 done; the app shell of milestone 8 is
       refresh interval, provider, three key fields that save to the keychain, the Yahoo switch._
       _(f) 17 Rust tests against recorded provider responses run in CI on macOS and Windows (run
       45980340059). Quotes saved by an earlier run are shown at once and refreshed on first use._
-- [ ] **7. LLM assist.**
+- [x] **7. LLM assist.** Built as §5.6 asks, and verified as far as it can be without an API
+      key (see _Needs user_).
+      _Evidence: `docs/evidence/m7-ai-assist.txt` and `…-debug-build-macos.png` — the real debug
+      build against a local stand-in for the Anthropic API (`scripts/llm-mock.mjs`):
+      `tip 18% on $64.50 split 3 ways` shows "AI read as: ($64.50 + 18%) / 3" and `$25.37`;
+      `monthly payment on 400k at 6.5% over 30 years` → `$2,528.27`; `what's half of the rent` →
+      `rent / 2` → `$725.00`; Tab replaces the line with the expression. Two answers that
+      contained numbers nobody typed (`3 * $0.79`, `100 * 0.92`) were thrown away; a refusal and a
+      "can't translate" show nothing; a 529 was retried; an account without the refusal-fallback
+      beta gets the same requests without it. The recorded requests show exactly one line plus
+      variable names per request, a byte-identical cached system prompt, low effort, structured
+      output, and no sampling parameters._
+      _Tests: 10 Rust tests on request and response shapes (`src-tauri/src/llm.rs`), 12 engine
+      tests on the number check and translated lines (`packages/engine/test/assist.test.ts`),
+      every example in the model's instructions run through the engine
+      (`apps/desktop/tests/prompt.test.ts`), and 14 behaviour checks in WebKit and Chromium
+      (`tests/visual/behaviour.spec.ts`): Tab and click take the reading, only names are sent,
+      nothing is sent without a key or with the switch off._
 - [ ] **8. App shell** — documents, search, export, keypad, quick entry, tray, shortcuts, settings,
       onboarding sheet. _Partly done._
       Verified in the real debug build (`apps/desktop/tests/selftest/shell.json` →
@@ -79,8 +96,10 @@ Last updated: 2026-11-27 (milestones 1–6 done; the app shell of milestone 8 is
       values marked stale; hover shows source and time.
       _Evidence: milestone 6 (a)–(d). FX and crypto need nothing at all. A stock and an index need
       no key but do need the one-click opt-in to Yahoo's unofficial feed — see Needs user._
-- [ ] With an API key, plain-English lines resolve through a visible interpreted expression; with
+- [x] With an API key, plain-English lines resolve through a visible interpreted expression; with
       no key the app works fully and the feature is cleanly off.
+      _Evidence: milestone 7. "With an API key" is shown against a stand-in for the API, as §13
+      allows; the smoke test against the real API is waiting for the user's key._
 - [x] Solver handles linear, quadratic, polynomial, linear systems, and a numeric case.
       _Evidence: corpus section "solver" (51 cases) green in CI on both platforms; in the real app
       `solve 2x + 3 = 11` → `x = 4` and `solve x^2 - 5x + 6 = 0` → `x = 2, x = 3`._
@@ -117,11 +136,19 @@ Last updated: 2026-11-27 (milestones 1–6 done; the app shell of milestone 8 is
 | 2026-11-27 | Hover shows 10 significant digits for values worked out from live prices (20 for exact arithmetic).                                                                                                                                                                 | A quote is good to a handful of digits; the rest of the quotient is noise.                                                                                                               |
 | 2026-11-27 | The editor and the settings pane always reserve their scrollbar's width.                                                                                                                                                                                            | WebKit and Chromium disagree about when a styled scrollbar takes space; reserving it keeps the two identical.                                                                            |
 | 2026-11-27 | Quick entry: `Alt+Shift+N` by default (changeable), a 640×88 window in the upper middle of the screen the pointer is on.                                                                                                                                            | Does not collide with common system or app shortcuts on either platform.                                                                                                                 |
+| 2026-11-27 | A translated line is calculated by the engine in the line's place (`EvalEnv.translate`), and the reading is checked first: every number in it must appear in the user's line, as figures or as words.                                                               | Makes "the model never calculates and never invents a number" something the code enforces, not something the prompt hopes for.                                                           |
+| 2026-11-27 | Requests to Claude Opus 5.5 and Sonnet 5.5 opt in to Anthropic's server-side refusal fallback (`fallbacks: "default"`); if the account lacks that beta the app drops it and carries on.                                                                             | Anthropic's guidance for these models: a declined request is retried on another Claude model instead of failing. Haiku 5.5 has no such fallback.                                         |
+| 2026-11-27 | Readings are saved on disk (400 most recent) and requests are capped at 20 a minute, two at a time.                                                                                                                                                                 | A sheet reopens instantly and for free; pasting a page of prose cannot run up a bill.                                                                                                    |
+| 2026-11-27 | Worded lines that fail to parse (`40 hours at $28 per hour`) are offered to the model too, and `10 percent of 50` now works without it.                                                                                                                             | The first is what people type; the second should never have needed a model.                                                                                                              |
 
 ## Needs user
 
-- **Anthropic API key** — to smoke-test LLM assist for real and to measure latency for the three
-  models. Until then LLM assist ships tested against recorded fixtures and mocks.
+- **Anthropic API key** — to smoke-test LLM assist against the real API and to measure latency
+  for the three models. Everything is ready: with a key,
+  `ANTHROPIC_API_KEY=… node scripts/llm-latency.mjs --app /Applications/Numy.app` prints the
+  table for the README, and `node scripts/selftest.mjs --app … --plan apps/desktop/tests/selftest/llm.json`
+  runs the same sheet as the evidence against the real model. Until then it ships tested against
+  a stand-in server, fixtures built from the API documentation, and mocks.
 - **Apple Developer ID / Windows signing certificate** — for warning-free installs. Until then the
   macOS build is ad-hoc signed and both platforms ship with documented first-launch steps.
 - **A hands-on run on a real Windows PC** — Windows is otherwise verified only through CI.
@@ -143,28 +170,25 @@ Last updated: 2026-11-27 (milestones 1–6 done; the app shell of milestone 8 is
 
 What failed and why, so that nobody has to read old logs:
 
-| Runs (commit)                                    | Failure                                                                                                                   | Cause and fix                                                                                                                                                         |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 45954834525 (`57df3fe`), 45957964214 (`a328f78`) | Engine test "a keystroke in a 500-line sheet": 8.3 ms on the macOS runner and 10.7 ms on Windows against a limit of 8 ms. | Every keystroke ran a backtracking `solve` pattern over each line and rebuilt the autocomplete list. Fixed in `43fda08` (plain-text pre-check, list built on demand). |
-| 45958779041 (`43fda08`), 45962257039 (`4b089a6`) | Engine test "evaluates the whole 500-line sheet from cold", macOS runner only: 223 ms against a limit of 150 ms.          | Formatting each number took a 40-digit logarithm. Fixed in `5f31eee` by reading the decimal's exponent instead; simple lines went from 160 µs to 16 µs.               |
-| 45980340059 (`5f31eee`)                          | None — all six jobs green, including the Rust tests on both platforms.                                                    |                                                                                                                                                                       |
+| Runs (commit)                                    | Failure                                                                                                                     | Cause and fix                                                                                                                                                         |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 45954834525 (`57df3fe`), 45957964214 (`a328f78`) | Engine test "a keystroke in a 500-line sheet": 8.3 ms on the macOS runner and 10.7 ms on Windows against a limit of 8 ms.   | Every keystroke ran a backtracking `solve` pattern over each line and rebuilt the autocomplete list. Fixed in `43fda08` (plain-text pre-check, list built on demand). |
+| 45958779041 (`43fda08`), 45962257039 (`4b089a6`) | Engine test "evaluates the whole 500-line sheet from cold", macOS runner only: 223 ms against a limit of 150 ms.            | Formatting each number took a 40-digit logarithm. Fixed in `5f31eee` by reading the decimal's exponent instead; simple lines went from 160 µs to 16 µs.               |
+| 45985500014 (`934cb10`)                          | The three macOS jobs were cancelled after 15 minutes without starting: "The job was not acquired by Runner of type hosted". | GitHub was short of macOS runners; nothing in the repository. Lint, the Windows tests and the Windows debug build of the new shell code passed.                       |
+| 45980340059 (`5f31eee`)                          | None — all six jobs green, including the Rust tests on both platforms.                                                      |                                                                                                                                                                       |
 
 ## Resume here
 
 Next steps, in order:
 
-1. Milestone 7, LLM assist. Load the `claude-api` skill before writing any API code. Rust
-   `llm.rs` with `llm_translate` (the UI already calls `backend.translate`; the mock answers the
-   brief's three phrases), ghost text under the line with an AI marker, Tab or click to accept,
-   the "only numbers that are in the line" guardrail, tests against recorded fixtures, and a
-   latency script for the three models (needs the user's key).
-2. Milestone 8, the rest of the app shell: PDF export, keypad walk-through in the real app,
-   sheets/search/export walk-through, launch at login on CI runners.
-3. Milestones 9–11: installer art and README banner; release workflow, README and docs,
+1. Milestone 8, the rest of the app shell: PDF export (`src/lib/pdf.ts` is a stub), keypad keys
+   exercised in all three layouts, sheets/search/export walked through (extend
+   `tests/visual/behaviour.spec.ts` and the self-test plans), launch at login on CI runners.
+2. Milestones 9–11: installer art and README banner; release workflow, README and docs,
    `v1.0.0`; install the downloaded build in `/Applications`, then `v1.0.1` and the update check.
 
 Useful commands: `npm run check` (format, lint, types, unit tests), `npm run test:visual`
-(66 cross-engine checks), `cargo clippy --all-targets -- -D warnings && cargo test` in
+(86 checks in WebKit and Chromium), `cargo clippy --all-targets -- -D warnings && cargo test` in
 `apps/desktop/src-tauri`, `npm run tauri -- build --debug --no-bundle`, then
 `node scripts/selftest.mjs --app apps/desktop/src-tauri/target/debug/numy [--plan apps/desktop/tests/selftest/shell.json]`.
 
@@ -180,4 +204,6 @@ Useful commands: `npm run check` (format, lint, types, unit tests), `npm run tes
   the icon files themselves were reviewed at every size.
 - **Launch at login.** Not switched on on this Mac on purpose; to be exercised on CI runners.
 - **Keyed stock providers** are tested only against the response shapes in their documentation.
-- **LLM assist against the real API** — needs the user's key.
+- **LLM assist against the real API** — needs the user's key. The request follows the current
+  API reference and is exercised against a stand-in, but no real model has answered it yet, so
+  translation quality and latency are unmeasured.

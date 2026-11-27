@@ -13,6 +13,7 @@ import { Editor } from "./editor/Editor";
 import { matches, SHORTCUTS } from "./lib/shortcuts";
 import { applyPlatformClass, inTauri } from "./platform";
 import { runSelfTest } from "./selftest";
+import { refreshKey } from "./state/assist";
 import { currentDoc, docsReady, flushSaves, initDocs, syncFromDisk } from "./state/docs";
 import { initPrices, retryMarketQuotes, startAutoRefresh } from "./state/prices";
 import { bindAppearance, loadSettings, settings } from "./state/settings";
@@ -99,6 +100,8 @@ async function start() {
   bindAppearance();
   await loadSettings();
   await initPrices();
+  // Whether AI assist has a key to work with; without one it stays entirely off.
+  await refreshKey();
   await initDocs();
 
   backend.on((event) => {

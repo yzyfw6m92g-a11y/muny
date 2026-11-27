@@ -55,12 +55,17 @@ const isMarket = (key: string) => key.startsWith("STOCK:") || key.startsWith("IN
 async function fetchNow(keys: string[], force: boolean) {
   const rates = keys.filter((key) => !isMarket(key));
   const market = keys.filter(isMarket);
-  await Promise.all([fetchBatch(rates, force), fetchBatch(market, force)]);
+  await Promise.all([fetchBatch(rates, force, "rates"), fetchBatch(market, force, "market")]);
 }
 
 let loading = 0;
+/**
+ * Whether the last request of each kind failed to reach its source. Exchange rates decide
+ * whether the app calls itself offline: a stock source that is down on its own is not "offline".
+ */
+const unreachable: { rates?: boolean; market?: boolean } = {};
 
-async function fetchBatch(keys: string[], force: boolean) {
+async function fetchBatch(keys: string[], force: boolean, kind: "rates" | "market") {
   if (keys.length === 0) return;
   keys.forEach((k) => {
     inflight.add(k);
@@ -68,7 +73,6 @@ async function fetchBatch(keys: string[], force: boolean) {
   });
   loading++;
   priceStatus.value = { ...priceStatus.value, loading: true };
-  let offline = priceStatus.value.offline;
   let updated = priceStatus.value.updated;
   try {
     const s = settings.value;
@@ -77,17 +81,18 @@ async function fetchBatch(keys: string[], force: boolean) {
       allowUnofficial: s.allowUnofficialStocks,
     });
     apply(batch.quotes);
-    offline = batch.offline;
+    unreachable[kind] = batch.offline;
     if (!batch.offline) updated = Date.now();
   } catch {
     // The shell could not be reached at all: leave what we have and say so.
     const missing: Record<string, QuoteState> = {};
     for (const key of keys) if (!quotes.has(key)) missing[key] = { error: "unavailable" };
     apply(missing);
-    offline = true;
+    unreachable[kind] = true;
   } finally {
     keys.forEach((k) => inflight.delete(k));
     loading--;
+    const offline = unreachable.rates ?? unreachable.market ?? false;
     priceStatus.value = { updated, offline, loading: loading > 0 };
   }
 }

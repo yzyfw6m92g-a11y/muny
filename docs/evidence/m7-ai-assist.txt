@@ -1,0 +1,108 @@
+AI assist in the real app (debug build, macOS), against a local stand-in for the Anthropic API
+============================================================================================
+
+scripts/selftest.mjs --plan apps/desktop/tests/selftest/llm.json --llm-mock
+The stand-in (scripts/llm-mock.mjs) answers as the Messages API is documented to and records
+every request. No real API key existed when this was run, so the real model's own behaviour
+and speed are not shown here.
+
+App Numy 1.0.0 · taken 2026-11-27T11:15:54.097Z
+
+What the sheet showed
+---------------------
+ 1  rent = $1450                                    $1,450.00
+ 2  how much are 12 shares of nvidia in pounds      ! No price for NVDA yet — its source could not be reached
+      read as: 12 NVDA in GBP
+ 3  tip 18% on $64.50 split 3 ways                  $25.37
+      read as: ($64.50 + 18%) / 3
+ 4  monthly payment on 400k at 6.5% over 30 years   $2,528.27
+      read as: pmt(400k, 6.5%, 30 years)
+ 5  40 hours at $28 per hour                        $1,120.00
+      read as: $28/hour * 40 hours
+ 6  what's half of the rent                         $725.00
+      read as: rent / 2
+ 7  what is 3 apples at the usual price             (nothing)
+ 8  convert 100 dollars to euros at today's rate    (nothing)
+ 9  call the bank about the 3 missing payments      (nothing)
+10  overloaded then 7 times 6                       42
+      read as: 7 * 6
+11  please refuse these 2 things                    (nothing)
+
+Lines 7 and 8: the stand-in answered with `3 * $0.79` and `100 * 0.92` — numbers nobody typed —
+and the app threw both answers away. Line 9 is not a calculation; line 11 was refused.
+Line 2 was read correctly; the share price itself could not be fetched at that moment.
+
+After pressing Tab on line 3
+----------------------------
+($64.50 + 18%) / 3  →  $25.37
+
+What the app sent (11 requests: one per plain-English line, plus one retry after a 529)
+--------------------------------------------------------------------------------------
+200  how much are 12 shares of nvidia in pounds
+200  tip 18% on $64.50 split 3 ways
+200  monthly payment on 400k at 6.5% over 30 years
+200  40 hours at $28 per hour
+200  what's half of the rent
+200  what is 3 apples at the usual price
+200  convert 100 dollars to euros at today's rate
+200  call the bank about the 3 missing payments
+529  overloaded then 7 times 6
+200  please refuse these 2 things
+200  overloaded then 7 times 6
+
+First request, headers:
+{
+  "x-api-key": "(30 characters)",
+  "anthropic-version": "2026-10-21",
+  "content-type": "application/json",
+  "anthropic-beta": "server-side-fallback-2026-07-01",
+  "user-agent": "Numy/1.0.0"
+}
+
+First request, body:
+{
+  "fallbacks": "default",
+  "max_tokens": 4096,
+  "messages": [
+    {
+      "content": "Line: how much are 12 shares of nvidia in pounds\nVariables: rent",
+      "role": "user"
+    }
+  ],
+  "model": "claude-opus-5-5",
+  "output_config": {
+    "effort": "low",
+    "format": {
+      "schema": {
+        "additionalProperties": false,
+        "properties": {
+          "expression": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "translatable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "translatable",
+          "expression",
+          "note"
+        ],
+        "type": "object"
+      },
+      "type": "json_schema"
+    }
+  },
+  "system": [
+    {
+      "cache_control": {
+        "type": "ephemeral"
+      },
+      "text": "(4950 characters: src-tauri/src/llm-system-prompt.txt, identical in every request)",
+      "type": "text"
+    }
+  ]
+}

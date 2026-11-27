@@ -3,6 +3,7 @@ import type { EngineSettings } from "@numy/engine";
 import { backend } from "./backend";
 import { editor } from "./editor/Editor";
 import { platform } from "./platform";
+import { assistReport, hasKey } from "./state/assist";
 import { openDoc, refreshDocs } from "./state/docs";
 import { priceStatus, refreshQuotes } from "./state/prices";
 import { settings, update, updateEngine, type AppSettings } from "./state/settings";
@@ -25,6 +26,12 @@ type Step =
   | { do: "click"; selector: string }
   | { do: "type"; text: string }
   | { do: "line"; n: number }
+  /** Press a key in the sheet, as the keyboard would. */
+  | { do: "key"; key: string }
+  /** Wait until AI assist has nothing in flight (and typing has been idle long enough). */
+  | { do: "waitAssist"; ms?: number }
+  /** Time translations with one model: `lines` are asked afresh, one after another. */
+  | { do: "latency"; model: string; lines: string[]; file: string }
   /** Point at a line's result, as the mouse would, and write down what the hover card says. */
   | { do: "hover"; line: number; file?: string }
   /** Bring up quick entry, type, press Enter; the outcome goes into the `shell` report. */
@@ -68,6 +75,7 @@ function report() {
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     takenAt: new Date().toISOString(),
     prices: priceStatus.value,
+    assist: { hasKey: hasKey.value, enabled: settings.value.llmEnabled, lines: assistReport() },
     fonts: [...document.fonts]
       .filter((f) => f.status === "loaded")
       .map((f) => `${f.family} ${f.weight} ${f.style}`),
@@ -83,6 +91,7 @@ function report() {
         approx: r?.approx,
         stale: r?.stale,
         language: r?.language,
+        reading: r?.reading,
         ghost: document.querySelector(`[data-ghost-line="${i + 1}"]`)?.textContent ?? undefined,
         live: r?.live?.map(({ key, quote }) => ({
           key,
@@ -167,6 +176,58 @@ async function run(steps: Step[]) {
       case "line":
         editor.goToLine(step.n);
         break;
+      case "key": {
+        const target = editor.view()?.contentDOM;
+        const code = { Tab: 9, Enter: 13, Escape: 27 }[step.key] ?? 0;
+        target?.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: step.key,
+            code: step.key,
+            keyCode: code,
+            which: code,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+        break;
+      }
+      case "waitAssist": {
+        // Requests go out once typing has paused; give that pause time to pass first.
+        await sleep(1000);
+        const busy = () => assistReport().some((entry) => entry.state === "waiting");
+        await waitFor(() => !busy(), step.ms ?? 30_000);
+        await sleep(300);
+        await waitFor(() => !busy(), step.ms ?? 30_000);
+        break;
+      }
+      case "latency": {
+        const runs = [];
+        for (const [i, line] of step.lines.entries()) {
+          const started = performance.now();
+          const result = await backend.translate({
+            id: 1_000_000 + i,
+            line,
+            variables: [],
+            functions: [],
+            model: step.model,
+            fresh: true,
+          });
+          runs.push({
+            line,
+            ms: result.ok ? result.ms : null,
+            wall: Math.round(performance.now() - started),
+            ok: result.ok,
+            expression: result.ok ? result.expression : undefined,
+            reason: result.ok ? undefined : result.reason,
+            message: result.ok ? undefined : result.message,
+          });
+        }
+        await invoke("selftest_write", {
+          name: step.file,
+          text: JSON.stringify({ model: step.model, runs }, null, 2),
+        });
+        break;
+      }
       case "hover": {
         const view = editor.view();
         if (!view) break;

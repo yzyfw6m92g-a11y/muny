@@ -48,12 +48,16 @@ for (const screen of SCREENS) {
       const boxes = await page.evaluate((selectors) => {
         const out: Box[] = [];
         for (const selector of selectors) {
-          document.querySelectorAll(selector).forEach((el, index) => {
+          let index = 0;
+          document.querySelectorAll(selector).forEach((el) => {
             const r = el.getBoundingClientRect();
             if (r.width === 0 && r.height === 0) return;
+            // The editor only keeps lines near the window in the page, and how many it keeps
+            // differs between engines; what is on screen is what must match.
+            if (r.bottom <= 0 || r.top >= innerHeight) return;
             out.push({
               selector,
-              index,
+              index: index++,
               text: (el.textContent ?? "").trim().slice(0, 40),
               x: r.x,
               y: r.y,

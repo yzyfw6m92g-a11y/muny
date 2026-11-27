@@ -5,6 +5,7 @@ import { actions } from "../actions";
 import { backend } from "../backend";
 import { hotkeyFromEvent, SHORTCUTS } from "../lib/shortcuts";
 import { shortcutLabel } from "../platform";
+import { refreshKey, resetAssist } from "../state/assist";
 import { refreshDocs, syncFromDisk } from "../state/docs";
 import {
   LLM_MODELS,
@@ -104,6 +105,8 @@ function SecretField(props: {
   label: string;
   hint: ComponentChildren;
   placeholder: string;
+  /** Called after the key has been saved or removed. */
+  onChange?: () => void;
 }) {
   const [stored, setStored] = useState<boolean | null>(null);
   const [draft, setDraft] = useState("");
@@ -118,6 +121,7 @@ function SecretField(props: {
       await backend.setSecret(props.name, value);
       setDraft("");
       refresh();
+      props.onChange?.();
       showToast(value ? "Key saved in your keychain" : "Key removed");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -577,30 +581,46 @@ function Assist({ s }: { s: AppSettings }) {
         <Switch
           label="Translate lines with AI"
           checked={s.llmEnabled}
-          onChange={(llmEnabled) => update({ llmEnabled })}
+          onChange={(llmEnabled) => {
+            update({ llmEnabled });
+            resetAssist();
+          }}
         />
       </Row>
       <SecretField
         name="anthropic"
         label="Anthropic API key"
         placeholder="sk-ant-…"
-        hint="From console.anthropic.com. Stored in your system keychain, never in a file, and never shown again."
+        hint="From the Claude Console (platform.claude.com). Stored in your system keychain, never in a file, and never shown again. Usage is billed to your Anthropic account."
+        onChange={() => {
+          void refreshKey();
+          resetAssist();
+        }}
       />
-      <Row label="Model" hint="Opus is the most capable, Haiku the quickest.">
+      <Row label="Model" hint="Opus is the most capable, Haiku the quickest and cheapest.">
         <Select
           label="Model"
           value={s.llmModel}
           options={LLM_MODELS.map((m) => ({ value: m.id as string, label: m.label }))}
-          onChange={(llmModel) => update({ llmModel })}
+          onChange={(llmModel) => {
+            update({ llmModel });
+            resetAssist();
+          }}
         />
       </Row>
       <h3>What is sent, and when</h3>
       <div class="note">
-        <b>Only</b> a line that the calculator could not read and that contains a number or a
-        question, after you have paused typing. With it go the <b>names</b> of the variables and
-        functions on your sheet — never their values, never other lines, never the rest of the
-        sheet. It goes straight from this computer to Anthropic’s API using your key. With no key,
-        or with the switch off, nothing is ever sent.
+        <b>Only</b> a line that the calculator could not read and that is written in words with a
+        number or a question in it, after you have paused typing. With it go the <b>names</b> of the
+        variables and functions on your sheet — never their values, never other lines, never the
+        rest of the sheet. It goes straight from this computer to Anthropic’s API using your key.
+        With no key, or with the switch off, nothing is ever sent.
+      </div>
+      <div class="note">
+        The model translates; it never calculates. A reading that contains any number you did not
+        write — a price, a rate, a fact — is thrown away before you see it, and live prices always
+        come from the app’s own data sources. Each reading is saved on this computer, so the same
+        question is not asked twice.
       </div>
     </>
   );

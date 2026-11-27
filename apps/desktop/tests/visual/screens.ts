@@ -91,6 +91,17 @@ export const SCREENS: Screen[] = [
     geometry: [".tooltip", ".tooltip .tip-main", ".tooltip .tip-rows > * > *", ".cm-line", ".res"],
   },
   {
+    id: "ai-reading",
+    params: { platform: "windows", llm: "1" },
+    setup: async (page) => {
+      await openSheet("Trip to Lisbon")(page);
+      await page.locator(".cm-scroller").evaluate((el) => (el.scrollTop = el.scrollHeight));
+      // The three plain-English lines at the end, each with how it was read.
+      await page.locator("[data-ghost-line] b").nth(2).waitFor();
+    },
+    geometry: [".ghost", ".ghost-ai", ".cm-line", ".res"],
+  },
+  {
     id: "settings-general",
     params: { platform: "macos" },
     setup: openSettings(),
