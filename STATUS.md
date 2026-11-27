@@ -96,8 +96,13 @@ false` on both systems); and on Windows a real press of the global shortcut open
       (`src-tauri/installer/dmg-background.tiff`, both resolutions), the Windows installer header
       and sidebar, and the README banner (`brand/banner.png`). Seen in place: the `=` tile in the
       Windows taskbar and the template icon in the macOS menu bar (the two CI screenshots above);
-      the small sizes in `brand/preview-small-sizes.png`. The Dock icon and the installers
-      themselves are checked with the release build (milestone 11)._
+      the small sizes in `brand/preview-small-sizes.png`. From the release rehearsal (run
+      46024677406, release builds): the disk image window with its background, the app and the
+      Applications shortcut in place (`docs/evidence/ci-macos-disk-image-window.png`), the app
+      in the Dock and its template icon in the menu bar
+      (`docs/evidence/ci-macos-release-app-in-dock.png`), and the Windows installer's first two
+      pages with the sidebar and header art (`ci-windows-installer-welcome.png`,
+      `ci-windows-installer-location.png`)._
 - [ ] **10. Ship** — release workflow, updater, signing path, `v1.0.0`.
 - [ ] **11. Polish and full verification** — walk the definition of done end to end, fix what
       turns up, cut `v1.0.1`.
@@ -124,8 +129,14 @@ false` on both systems); and on Windows a real press of the global shortcut open
       systems, and the same keys clicked in both web engines._
 - [x] Multiple sheets, autosave, search, export, quick entry, tray, settings and shortcuts all work.
       _Evidence: milestone 8._
-- [ ] The `=` icon appears correctly in the Dock, the Windows taskbar and installer assets, the
+- [x] The `=` icon appears correctly in the Dock, the Windows taskbar and installer assets, the
       tray, and the README, and is legible at 16 px.
+      _Evidence: Dock and menu bar — `docs/evidence/ci-macos-release-app-in-dock.png`; Windows
+      taskbar — `ci-windows-main-window.png`; installers — `ci-macos-disk-image-window.png`,
+      `ci-windows-installer-welcome.png`; README — `brand/banner.png`; 16 px —
+      `brand/preview-small-sizes.png`. The Windows tray icon exists (end-to-end check `tray:
+true` on the runners) but Windows 11 puts new tray icons in the overflow menu, so it is not
+      in the screenshots._
 - [x] Cross-engine visual tests pass for all key screens in light and dark.
       _Evidence: 12 screens (sheet on both layouts, sidebar search, live-price hover, AI reading,
       three settings panes, shortcuts, keypad, stock-source prompt, quick entry) × light and dark,
