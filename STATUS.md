@@ -5,7 +5,7 @@ This file plus `git log` is the complete state of the build. The spec is
 first unchecked milestone item, build it, verify it the way a user would, commit, push, update
 this file. A box is checked only with evidence beside it.
 
-Last updated: 2026-11-27. The app was renamed **Muny** (see Decisions) and released as **Muny 1.0.0**: https://github.com/yzyfw6m92g-a11y/muny/releases/tag/v1.0.0. Every box below is checked; the Muny release was put through the same checks (`docs/evidence/muny-1.0.0-release-install-update.txt`). Evidence written before the rename names the app Numy.
+Last updated: 2026-11-28. The current release is **Muny 1.0.1** (names of several words; company names read as their stock): https://github.com/yzyfw6m92g-a11y/muny/releases/tag/v1.0.1. Before it, the app was renamed **Muny** (see Decisions) and released as **Muny 1.0.0**: https://github.com/yzyfw6m92g-a11y/muny/releases/tag/v1.0.0. Every box below is checked; the Muny release was put through the same checks (`docs/evidence/muny-1.0.0-release-install-update.txt`). Evidence written before the rename names the app Numy.
 
 ## Milestones
 
@@ -253,8 +253,14 @@ What failed and why, so that nobody has to read old logs:
 
 ## Resume here
 
-Nothing is in progress. Muny 1.0.0 is the current release, installed in `/Applications` on this
+Nothing is in progress. Muny 1.0.1 is the current release, installed in `/Applications` on this
 Mac. Further work is listed in `ROADMAP.md`; the items under _Needs user_ need the user.
+
+1.0.1 (2026-11-28, commit `06b5ece`): CI run 46101725705 green on every job, including the real
+app on macOS and Windows; release run 46102572722 published both installers; the installed 1.0.0
+on this Mac updated itself to 1.0.1 about 10 seconds after opening; update check run 46103986631
+passed on macOS and Windows (1.0.0 → 1.0.1). The new behaviour was not exercised by hand in the
+installed app; it was checked in the engine's golden tests and in the web preview of the UI.
 
 To cut another release: change `version` in `app.config.json`, run `npm run sync`, add a
 CHANGELOG section, push, wait for green CI, then `git tag vX.Y.Z && git push origin vX.Y.Z`.
