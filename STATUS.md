@@ -5,7 +5,7 @@ This file plus `git log` is the complete state of the build. The spec is
 first unchecked milestone item, build it, verify it the way a user would, commit, push, update
 this file. A box is checked only with evidence beside it.
 
-Last updated: 2026-11-28. The current release is **Muny 1.0.1** (names of several words; company names read as their stock): https://github.com/yzyfw6m92g-a11y/muny/releases/tag/v1.0.1. Before it, the app was renamed **Muny** (see Decisions) and released as **Muny 1.0.0**: https://github.com/yzyfw6m92g-a11y/muny/releases/tag/v1.0.0. Every box below is checked; the Muny release was put through the same checks (`docs/evidence/muny-1.0.0-release-install-update.txt`). Evidence written before the rename names the app Numy.
+Last updated: 2026-11-28. The current release is **Muny 1.1.0** (AI that runs on this computer, free: a built-in Qwen3 1.7B model run by llama.cpp, downloaded on request; LM Studio and Ollama; Anthropic as an option): https://github.com/yzyfw6m92g-a11y/muny/releases/tag/v1.1.0. Before it, 1.0.1 (names of several words; company names) and the rename to **Muny** (see Decisions), released as **Muny 1.0.0**: https://github.com/yzyfw6m92g-a11y/muny/releases/tag/v1.0.0.
 
 ## Milestones
 
@@ -253,8 +253,20 @@ What failed and why, so that nobody has to read old logs:
 
 ## Resume here
 
-Nothing is in progress. Muny 1.0.1 is the current release, installed in `/Applications` on this
+Nothing is in progress. Muny 1.1.0 is the current release, installed in `/Applications` on this
 Mac. Further work is listed in `ROADMAP.md`; the items under _Needs user_ need the user.
+
+1.1.0 (2026-11-28, commit `9836989`): the built-in AI was checked end to end on this Mac with the
+debug build (`apps/desktop/tests/selftest/llm-builtin.json`): the app downloaded llama.cpp b12833,
+checked and unpacked it, started it, translated lines in about 0.5 s each (1.6 s for the first,
+which loads the model), and stopped it on exit. The model file was linked from an earlier
+download rather than fetched again; the engine download went through the same code. LM Studio
+was checked the same way (`llm-local-server.json`). CI run 46178393223 green on every job after a
+fix to the Anthropic self-test plans (46176878915 failed because they no longer chose Anthropic);
+release run 46179633014 published both installers; the installed 1.0.1 here updated itself to
+1.1.0; update check run 46182057423 passed on macOS and Windows (1.0.1 → 1.1.0). Not checked: the
+built-in AI on Windows (its download, unpacking and speed on a real PC), and the Anthropic path
+against the real API (no key).
 
 1.0.1 (2026-11-28, commit `06b5ece`): CI run 46101725705 green on every job, including the real
 app on macOS and Windows; release run 46102572722 published both installers; the installed 1.0.0
