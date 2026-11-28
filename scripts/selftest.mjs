@@ -62,6 +62,13 @@ else {
   const sheetFile = arg("sheet", join(root, "apps/desktop/tests/fixtures/brief-sheet.txt"));
   plan = {
     steps: [
+      // The stand-in, or a real key, is for Anthropic's API: choose it, since the built-in
+      // model is the default.
+      ...(args.includes("--llm-mock") ||
+      args.includes("--llm-mock-no-beta") ||
+      process.env.ANTHROPIC_API_KEY
+        ? [{ do: "settings", patch: { llmProvider: "anthropic" } }]
+        : []),
       // --settings '{"allowUnofficialStocks":true}' applies app settings before the sheet opens.
       ...(arg("settings") ? [{ do: "settings", patch: JSON.parse(arg("settings")) }] : []),
       { do: "sheet", name: "Self-test", text: readFileSync(sheetFile, "utf8") },

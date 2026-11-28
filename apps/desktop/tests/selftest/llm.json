@@ -1,6 +1,9 @@
 {
   "steps": [
-    { "do": "settings", "patch": { "allowUnofficialStocks": true } },
+    {
+      "do": "settings",
+      "patch": { "allowUnofficialStocks": true, "llmProvider": "anthropic" }
+    },
     {
       "do": "sheet",
       "name": "Plain English",
