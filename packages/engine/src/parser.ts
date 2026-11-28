@@ -5,7 +5,7 @@ import { asUnit, currencyUnit, dollarCurrency, isDollarWord, symbolCurrency } fr
 import { DEGREE, lookupSymbol, lookupUnit, lookupUnitPhrase, unitOf, UNITS } from "./units";
 import { fixedOffsetZone, lookupZone } from "./timezones";
 import { monthNumber, weekdayNumber } from "./dates";
-import { TICKER_WORD } from "./markets";
+import { companySymbol, TICKER_WORD } from "./markets";
 import type { EngineSettings, HighlightClass, Span, Unit, ZoneRef } from "./types";
 
 export interface ParseEnv {
@@ -1221,13 +1221,26 @@ class Parser {
     const cands = this.tryUnit(false);
     if (cands) return { k: "unit", e: null, cands };
 
-    // 7. Tickers: capitals only, so ordinary words are never sent to a price provider.
+    // 7. Company names (`apple`, `home depot`) stand for the company's stock. Capitals that
+    // look like a ticker are left to step 8, so `AMD` or `META` is read exactly as typed.
+    if (!TICKER_WORD.test(raw)) {
+      const words = this.wordsAhead(3).map((w) => w.toLowerCase());
+      for (let n = words.length; n >= 1; n--) {
+        const symbol = companySymbol(words.slice(0, n).join(" "));
+        if (symbol) {
+          this.take(n, "ticker");
+          return { k: "live", kind: "stock", symbol, explicit: true };
+        }
+      }
+    }
+
+    // 8. Tickers: capitals only, so ordinary words are never sent to a price provider.
     if (TICKER_WORD.test(raw)) {
       this.next("ticker");
       return { k: "live", kind: "stock", symbol: raw };
     }
 
-    // 8. Not known.
+    // 9. Not known.
     this.next();
     this.unknown.push(raw);
     if (this.isOp("(") && !this.peek().sp)

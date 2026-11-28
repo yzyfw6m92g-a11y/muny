@@ -19,7 +19,7 @@ export type {
   Span,
   Value,
 } from "./types";
-export { INDICES, liveKey } from "./markets";
+export { COMPANIES, INDICES, liveKey } from "./markets";
 export { currencyCatalog, CURRENCIES } from "./currency";
 export { unitCatalog } from "./units";
 export { zoneCatalog } from "./timezones";

@@ -108,8 +108,14 @@ export function completionSource(symbols: () => SheetSymbol[]) {
     // A phrase such as "days until" only when its first word is one that starts a phrase.
     let from = word.from;
     const space = word.text.indexOf(" ");
+    // Or when it is the start of a name of several words the sheet defines (`kitchen ca`).
+    const typed = word.text.toLowerCase();
+    const ownPhrase =
+      space >= 0 &&
+      symbols().some((s) => s.name.includes(" ") && s.name.toLowerCase().startsWith(typed));
     if (
       space >= 0 &&
+      !ownPhrase &&
       !/^(days|weeks|months|years|hours|nautical|light|square|cubic|fl|s&p|dow|hang|nasdaq|ftse|nikkei|euro|us|new|hong|swiss|pound)$/i.test(
         word.text.slice(0, space),
       )

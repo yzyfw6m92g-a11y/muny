@@ -271,6 +271,39 @@ a + 1 → !no value
 b = 2 → 2
 b + 1 → 3
 @end
+# Names of several words, matched in any case once defined.
+@sheet
+kitchen cabinets = $4,500 → $4,500.00
+labor cost = $1,200 → $1,200.00
+kitchen cabinets + labor cost → $5,700.00
+total project = kitchen cabinets + labor cost → $5,700.00
+Total Project * 2 → $11,400.00
+labor  cost / 2 → $600.00
+price per foot = $3 → $3.00
+price per foot * 120 → $360.00
+labor cost = labor cost + 100 → $1,300.00
+labor cost → $1,300.00
+@end
+@sheet
+roof repair * 2 →
+roof repair = $9,000 → $9,000.00
+roof repair * 2 → $18,000.00
+@end
+@sheet
+bad thing = 1/0 → !Division by zero
+bad thing + 1 → !“bad thing” has no value
+@end
+@sheet
+Note that a = b →
+@end
+# Words that are also tickers or units become plain names once defined.
+@sheet
+cost = 500 → 500
+deck = 1800 → 1,800
+cost + deck → 2,300
+yard = 30 → 30
+yard * 2 → 60
+@end
 
 ## functions
 @sheet
@@ -731,6 +764,19 @@ $ALL → $190.00
 AAPL = 5 → 5
 AAPL * 2 → 10
 $AAPL → $230.00
+@end
+# Company names stand for the company's stock, unless the sheet defines the name.
+apple → $230.00
+Apple → $230.00
+nvidia * 2 → $280.00
+10 apple + 5 microsoft in EUR → €4,000.00
+how much is 12 nvidia in gbp → £1,344.00
+morgan stanley → $100.00
+ford → $11.50
+apple pie recipe →
+@sheet
+apple = 3 → 3
+apple * 2 → 6
 @end
 @sheet
 shares = 10 LOAD → (pending)

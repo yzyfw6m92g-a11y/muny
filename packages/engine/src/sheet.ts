@@ -3,7 +3,7 @@ import { d } from "./decimal";
 import { toWall } from "./dates";
 import { Evaluator, num, type EvalHost, type ScopeEntry } from "./eval";
 import { formatValue } from "./format";
-import { parseLine } from "./parser";
+import { parseLine, RESERVED } from "./parser";
 import { CalcError, Pending } from "./quantity";
 import { solveGroup, type SolveLine } from "./solver";
 import type { EvalEnv, LineResult, LiveRef, Quote, Span, Value } from "./types";
@@ -80,6 +80,110 @@ const LIVE_DIGITS = 10;
 const SOLVE_WORD = /solve/i;
 const SOLVE_LINE = /^\s*(?:[^:=/]*?\p{L}[^:=/]*?:\s+)?solve\b/iu;
 
+// ── names of several words ────────────────────────────────────────────────────────────────
+//
+// `kitchen cabinets = $4,500` defines one name. Each line is rewritten before it is parsed, so
+// that a phrase defined on an earlier line reads as a single identifier (`kitchen_cabinets`).
+// The rewrite keeps every character at its position, so highlighting lines up with the text.
+// Such names match in any case: `Kitchen cabinets` at the start of a line is the same name.
+// (One-word names stay case-sensitive, so that a capitalised word starting a sentence is prose.)
+
+/** Two to six words, then `=`. */
+const PHRASE_DEF = /^([ \t]*)(\p{L}[\p{L}\p{N}_]*(?:[ \t]+\p{L}[\p{L}\p{N}_]*){1,5})[ \t]*=(?!=)/u;
+/** Words that start a sentence or a command rather than a name. */
+const NOT_A_NAME_START = new Set(
+  "solve what whats how let set define calculate compute calc evaluate if when where".split(" "),
+);
+/** Words that make the left of `=` a sentence (`note that a = b`) rather than a name. */
+const SENTENCE_WORDS = new Set(
+  "that which because therefore thus hence note assume suppose given means is are was were be".split(
+    " ",
+  ),
+);
+
+interface PhraseDef {
+  from: number;
+  to: number;
+  name: string;
+  display: string;
+}
+
+function phraseDefinition(line: string): PhraseDef | undefined {
+  const m = PHRASE_DEF.exec(line);
+  if (!m) return undefined;
+  const words = m[2].split(/[ \t]+/);
+  const first = words[0].toLowerCase();
+  if (RESERVED.has(first) || NOT_A_NAME_START.has(first)) return undefined;
+  if (words.some((w) => SENTENCE_WORDS.has(w.toLowerCase()))) return undefined;
+  // `x y = 6` is two unknowns, not a name.
+  if (words.every((w) => [...w].length === 1)) return undefined;
+  const from = m[1].length;
+  return { from, to: from + m[2].length, name: phraseName(m[2]), display: words.join(" ") };
+}
+
+/** The identifier a phrase is read as: `Kitchen  cabinets` → `kitchen_cabinets`. */
+function phraseName(phrase: string): string {
+  return phrase
+    .trim()
+    .split(/[ \t]+/)
+    .join("_")
+    .toLowerCase();
+}
+
+/** Replace `text` by `name`, padded with spaces to the same length. */
+function padTo(name: string, length: number) {
+  return name + " ".repeat(Math.max(0, length - name.length));
+}
+
+function phrasePattern(displays: Iterable<string>): RegExp {
+  const alternatives = [...displays]
+    .sort((a, b) => b.length - a.length)
+    .map((p) =>
+      p
+        .split(" ")
+        .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+        .join("[ \\t]+"),
+    );
+  return new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alternatives.join("|")})(?![\\p{L}\\p{N}_])`, "giu");
+}
+
+function usePhrases(text: string, pattern: RegExp | undefined): string {
+  if (!pattern) return text;
+  return text.replace(pattern, (m) => padTo(phraseName(m), m.length));
+}
+
+/**
+ * The lines as the parser sees them, with phrases defined above each line joined into names,
+ * plus what is needed to show those names as typed.
+ */
+function joinPhrases(lines: string[]) {
+  const displays = new Map<string, string>();
+  const before: (RegExp | undefined)[] = [];
+  let pattern: RegExp | undefined;
+  const texts = lines.map((line, i) => {
+    before[i] = pattern;
+    const def = phraseDefinition(line);
+    if (!def) return usePhrases(line, pattern);
+    const text =
+      line.slice(0, def.from) +
+      padTo(def.name, def.to - def.from) +
+      usePhrases(line.slice(def.to), pattern);
+    if (!displays.has(def.name)) {
+      displays.set(def.name, def.display);
+      pattern = phrasePattern(displays.values());
+    }
+    return text;
+  });
+  return { texts, displays, before };
+}
+
+/** A message about `kitchen_cabinets` reads better as one about “kitchen cabinets”. */
+function showPhrases(message: string, displays: Map<string, string>): string {
+  return message.replace(/“([^”]+)”/g, (all, name: string) =>
+    displays.has(name) ? `“${displays.get(name)}”` : all,
+  );
+}
+
 /**
  * A sheet of lines evaluated top to bottom. Results are cached per line together with the
  * versions of everything the line read, so an edit recomputes only the lines it can affect.
@@ -118,6 +222,9 @@ export class Sheet {
     const liveKeys = new Set<string>();
     const out: LineResult[] = [];
     let recomputed = 0;
+    const written = lines;
+    const phrases = joinPhrases(written);
+    lines = phrases.texts;
 
     // Consecutive `solve` lines may form a system; each needs to know its neighbours.
     const groups = new Map<number, { start: number; end: number }>();
@@ -166,7 +273,10 @@ export class Sheet {
           stamps,
           stale,
           group ? { lines, ...group, text: groupText! } : undefined,
+          { written: written[i], phrases: phrases.before[i] },
         );
+        if (phrases.displays.size && hit.result.message)
+          hit.result.message = showPhrases(hit.result.message, phrases.displays);
       }
       const list = next.get(text);
       if (list) list.push(hit);
@@ -220,7 +330,12 @@ export class Sheet {
           list.push({ name, kind: "fn", line: slot.line, detail });
         } else {
           const detail = slot.entry.kind === "var" ? formatValue(slot.entry.value, env).text : "";
-          list.push({ name, kind: "var", line: slot.line, detail });
+          list.push({
+            name: phrases.displays.get(name) ?? name,
+            kind: "var",
+            line: slot.line,
+            detail,
+          });
         }
       }
       return list;
@@ -264,6 +379,7 @@ export class Sheet {
     stamps: { minute: number; day: number },
     stale: Cached | undefined,
     group: { lines: string[]; start: number; end: number; text: string } | undefined,
+    source: { written: string; phrases: RegExp | undefined },
   ): Cached {
     const deps: Deps = { names: new Map(), live: new Map(), group: group?.text };
     const live = new Map<string, Quote>();
@@ -284,8 +400,12 @@ export class Sheet {
     let parsed = written;
     let reading: string | undefined;
     if ((written.stmt.s === "text" || written.stmt.s === "invalid") && written.language) {
-      const expression = env.translate?.(text)?.trim();
-      const read = expression ? parseLine(expression, { settings: env.settings, kind }) : undefined;
+      // The host knows the line as the user wrote it; names of several words in the answer are
+      // joined the same way as in the sheet.
+      const expression = env.translate?.(source.written)?.trim();
+      const read = expression
+        ? parseLine(usePhrases(expression, source.phrases), { settings: env.settings, kind })
+        : undefined;
       if (read && (read.stmt.s === "expr" || read.stmt.s === "solve")) {
         parsed = { ...read, spans: written.spans };
         reading = expression;

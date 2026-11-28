@@ -23,6 +23,11 @@ Power: $85
 sum
 prev * 12
 
+# Projects: names can be several words
+kitchen cabinets = $4,500
+labor cost = 40 * $65
+kitchen cabinets + labor cost
+
 # Percentages
 20% of 150
 $80 - 15%
@@ -34,6 +39,7 @@ $80 - 15%
 1.5 hours + 45 min
 100 USD in EUR
 10 AAPL + 5 MSFT in EUR
+nvidia in GBP
 
 # Dates and time zones
 today + 3 weeks

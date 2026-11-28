@@ -4,6 +4,13 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-11-27
+
+- **Names of several words.** `kitchen cabinets = $4,500` defines a name; later lines can use
+  `kitchen cabinets` in any case, and autocomplete offers it.
+- **Company names mean their stock**: `apple`, `nvidia * 10`, `home depot in EUR`. A name you
+  define wins, so `apple = 3` is still your number.
+
 ## [1.0.0] - 2026-11-27
 
 The first release.

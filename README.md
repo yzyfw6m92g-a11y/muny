@@ -63,6 +63,7 @@ these pictures are sample data.)
 | `255 in hex`                    | `0xFF`                      |
 | `sin(30°) + sqrt(16)`           | `4.5`                       |
 | `rent = $1450`                  | `$1,450.00`                 |
+| `labor cost = 40 * $65`         | `$2,600.00`                 |
 | `sum` · `avg` · `prev`          | the lines above             |
 | `f(x) = 2x^2 + 3x - 5` · `f(4)` | `39`                        |
 | `solve x^2 - 5x + 6 = 0`        | `x = 2, x = 3`              |
@@ -71,6 +72,7 @@ these pictures are sample data.)
 | `100 USD in EUR`                | at today's rate             |
 | `1 BTC in USD`                  | the current price           |
 | `10 AAPL + 5 MSFT in EUR`       | a portfolio, in euros       |
+| `nvidia in GBP`                 | a share, by company name    |
 | `S&P 500`                       | the index level             |
 
 More:
@@ -98,8 +100,12 @@ More:
   <img src="docs/screenshots/quick-entry.png" alt="Quick entry: one line, one answer." width="520">
 </p>
 
+Names can be several words: after `kitchen cabinets = $4,500`, write `kitchen cabinets * 2` in any
+case. Well-known company names (`apple`, `nvidia`, `home depot`) mean that company's stock.
+
 When a name could mean several things, yours wins: variables first, then functions and units,
-then tickers. Write `$AAPL` to say "ticker" outright.
+then company names and tickers. So `cost = 500` is your number even though COST is Costco's
+ticker. Write `$AAPL` to say "ticker" outright.
 
 ## Live prices
 
