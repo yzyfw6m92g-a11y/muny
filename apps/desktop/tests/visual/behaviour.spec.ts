@@ -61,20 +61,30 @@ test.describe("AI assist", () => {
     expect(await results(page)).toEqual(["$1,120.00"]);
   });
 
-  test("sends the line and the names on the sheet, never their values", async ({ page }) => {
+  test("sends the line and only the names it mentions, never their values", async ({ page }) => {
     await open(page, { llm: "1" });
-    // (Not the welcome sheet's own example, whose reading is already known.)
-    await newSheet(page, "salary = $91,250\nf(x) = 2x\n40 hours at $28 per hour");
-    await expect(page.locator("[data-ghost-line] b")).toHaveCount(1);
+    // (Not the welcome sheet's own examples, whose readings are already known.)
+    await newSheet(
+      page,
+      "salary = $91,250\nrent = $1,450\nf(x) = 2x\n40 hours at $28 per hour\nmy salary plus a 5% raise",
+    );
+    await expect(page.locator("[data-ghost-line] b")).toHaveCount(2);
     const sent = await asked(page);
-    expect(sent).toHaveLength(1);
-    expect(sent[0]).toMatchObject({
-      line: "40 hours at $28 per hour",
+    expect(sent).toHaveLength(2);
+    const byLine = Object.fromEntries(sent.map((s) => [s.line, s]));
+    // The built-in AI is the default: nothing leaves the computer.
+    expect(byLine["40 hours at $28 per hour"]).toMatchObject({
+      provider: "builtin",
+      variables: [],
+      functions: [],
+    });
+    expect(byLine["my salary plus a 5% raise"]).toMatchObject({
+      provider: "builtin",
       variables: ["salary"],
-      functions: ["f(x)"],
-      model: "claude-opus-5-5",
+      functions: [],
     });
     expect(JSON.stringify(sent)).not.toContain("91");
+    expect(JSON.stringify(sent)).not.toContain("1,450");
   });
 
   test("throws away a reading that brings in a number of its own", async ({ page }) => {

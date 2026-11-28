@@ -5,10 +5,12 @@
 //! says it cannot). The engine in the UI then checks that the expression uses only numbers the
 //! user wrote, and does the arithmetic itself.
 //!
-//! The API key is read from the keychain here and never reaches the web view. Without a key
-//! nothing is sent anywhere.
+//! Three places can do the translating: the built-in model on this computer (`local_ai`), a
+//! local server such as LM Studio or Ollama, or Anthropic's API with the person's own key. The
+//! key is read from the keychain here and never reaches the web view. Without a key, a local
+//! server or the built-in model, nothing is sent anywhere.
 
-use crate::{docs, secrets, selftest};
+use crate::{docs, local_ai, secrets, selftest};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -34,6 +36,8 @@ const MAX_LINE: usize = 400;
 const MAX_NAMES: usize = 80;
 /// How long a translation may take before the line is left alone.
 const DEADLINE: Duration = Duration::from_secs(20);
+/// A model on this computer may first have to be loaded from disk.
+const LOCAL_DEADLINE: Duration = Duration::from_secs(60);
 const MEMO_SIZE: usize = 400;
 
 // ── what the UI asks and is told ───────────────────────────────────────────────────────────
@@ -51,6 +55,12 @@ pub struct Ask {
     pub functions: Vec<String>,
     #[serde(default)]
     pub model: String,
+    /// `builtin`, `server` (LM Studio, Ollama, …) or `anthropic` (the default).
+    #[serde(default)]
+    pub provider: String,
+    /// For `server`: its OpenAI-compatible base address, such as `http://127.0.0.1:1234/v1`.
+    #[serde(default)]
+    pub endpoint: String,
     /// Skip the saved answers and ask again (used when measuring latency).
     #[serde(default)]
     pub fresh: bool,
@@ -204,19 +214,7 @@ impl Provider for Anthropic {
                 // A translation is a small job; low effort keeps the round trip short.
                 "effort": "low",
                 // The answer is always this object, never free text.
-                "format": {
-                    "type": "json_schema",
-                    "schema": {
-                        "type": "object",
-                        "properties": {
-                            "translatable": { "type": "boolean" },
-                            "expression": { "type": "string" },
-                            "note": { "type": "string" },
-                        },
-                        "required": ["translatable", "expression", "note"],
-                        "additionalProperties": false,
-                    },
-                },
+                "format": { "type": "json_schema", "schema": answer_schema() },
             },
             "messages": [{ "role": "user", "content": user_message(ask) }],
         });
@@ -275,27 +273,137 @@ impl Provider for Anthropic {
     }
 }
 
-/// Read a Messages API response: skip the thinking, find the JSON answer.
-fn read_message(message: &Value) -> Reply {
-    // A classifier decline arrives as a normal response; its content is not an answer.
-    match message.get("stop_reason").and_then(Value::as_str) {
-        Some("refusal") => return Reply::Refused,
-        Some("max_tokens") => {
-            return Reply::Failed {
-                message: "The answer was cut short".into(),
-            }
-        }
-        _ => {}
+/// The answer's shape, shared by every provider.
+fn answer_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "translatable": { "type": "boolean" },
+            "expression": { "type": "string" },
+            "note": { "type": "string" },
+        },
+        "required": ["translatable", "expression", "note"],
+        "additionalProperties": false,
+    })
+}
+
+/// A model on this computer, through the OpenAI-compatible chat API that llama.cpp's server,
+/// LM Studio and Ollama all offer. `ask.endpoint` is the server's base address.
+pub struct Local;
+
+impl Provider for Local {
+    fn default_model(&self) -> &'static str {
+        local_ai::MODEL_NAME
     }
-    let text: String = message
-        .get("content")
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-        .filter(|block| block.get("type").and_then(Value::as_str) == Some("text"))
-        .filter_map(|block| block.get("text").and_then(Value::as_str))
-        .collect();
-    let Ok(answer) = serde_json::from_str::<Value>(text.trim()) else {
+
+    fn knows(&self, model: &str) -> bool {
+        !model.trim().is_empty()
+    }
+
+    /// Asking the template not to think: honoured by llama.cpp, but not every server takes it.
+    fn has_extras(&self, _model: &str) -> bool {
+        true
+    }
+
+    fn call(&self, key: &str, ask: &Ask, extras: bool) -> Call {
+        let mut content = user_message(ask);
+        // Qwen3 models think before answering unless told not to; for one line that only adds
+        // seconds, and the answer may not fit.
+        if ask.model.to_lowercase().contains("qwen3") {
+            content.push_str(" /no_think");
+        }
+        let mut body = json!({
+            "model": ask.model,
+            "temperature": 0,
+            "max_tokens": 400,
+            "stream": false,
+            "messages": [
+                { "role": "system", "content": SYSTEM_PROMPT },
+                { "role": "user", "content": content },
+            ],
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": { "name": "translation", "strict": true, "schema": answer_schema() },
+            },
+        });
+        if extras {
+            body["chat_template_kwargs"] = json!({ "enable_thinking": false });
+            body["cache_prompt"] = json!(true);
+        }
+        let mut headers = vec![("content-type", "application/json".to_string())];
+        if !key.is_empty() {
+            headers.push(("authorization", format!("Bearer {key}")));
+        }
+        Call {
+            url: format!("{}/chat/completions", ask.endpoint.trim_end_matches('/')),
+            headers,
+            body,
+        }
+    }
+
+    fn read(&self, status: u16, _retry_after: Option<u64>, body: &str) -> Reply {
+        let parsed: Option<Value> = serde_json::from_str(body).ok();
+        let message = parsed
+            .as_ref()
+            .and_then(|v| v.pointer("/error/message").or_else(|| v.get("error")))
+            .map(|m| {
+                m.as_str()
+                    .map(str::to_string)
+                    .unwrap_or_else(|| m.to_string())
+            })
+            .unwrap_or_default();
+        match status {
+            200 => {
+                let Some(choice) = parsed.as_ref().and_then(|v| v.pointer("/choices/0")) else {
+                    return Reply::Failed {
+                        message: "The answer could not be read".into(),
+                    };
+                };
+                if choice.get("finish_reason").and_then(Value::as_str) == Some("length") {
+                    return Reply::Failed {
+                        message: "The answer was cut short".into(),
+                    };
+                }
+                let text = choice
+                    .pointer("/message/content")
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
+                read_answer(text)
+            }
+            401 | 403 => Reply::Failed {
+                message: "The local AI server turned the request down".into(),
+            },
+            404 => Reply::Failed {
+                message: "The local AI server does not have this model; choose another in Settings"
+                    .into(),
+            },
+            400 | 422 => Reply::Rejected {
+                optional: message.contains("chat_template_kwargs")
+                    || message.contains("cache_prompt")
+                    || message.contains("unrecognized"),
+                message,
+            },
+            // 503 is llama.cpp's server still loading the model.
+            408 | 409 | 429 | 500..=599 => Reply::Busy,
+            other => Reply::Failed {
+                message: format!("Unexpected response from the local AI server ({other})"),
+            },
+        }
+    }
+}
+
+/// The JSON answer in a model's text: some models wrap it in a code fence, or think first.
+fn read_answer(text: &str) -> Reply {
+    let mut text = text.trim();
+    if let Some(end) = text.rfind("</think>") {
+        text = text[end + "</think>".len()..].trim();
+    }
+    let text = text
+        .trim_start_matches("```json")
+        .trim_start_matches("```")
+        .trim_end_matches("```")
+        .trim();
+    let Ok(answer) = serde_json::from_str::<Value>(text) else {
         return Reply::Failed {
             message: "The answer could not be read".into(),
         };
@@ -329,6 +437,29 @@ fn read_message(message: &Value) -> Reply {
         expression: expression.to_string(),
         note,
     }
+}
+
+/// Read a Messages API response: skip the thinking, find the JSON answer.
+fn read_message(message: &Value) -> Reply {
+    // A classifier decline arrives as a normal response; its content is not an answer.
+    match message.get("stop_reason").and_then(Value::as_str) {
+        Some("refusal") => return Reply::Refused,
+        Some("max_tokens") => {
+            return Reply::Failed {
+                message: "The answer was cut short".into(),
+            }
+        }
+        _ => {}
+    }
+    let text: String = message
+        .get("content")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|block| block.get("type").and_then(Value::as_str) == Some("text"))
+        .filter_map(|block| block.get("text").and_then(Value::as_str))
+        .collect();
+    read_answer(&text)
 }
 
 /// Where requests go. A self-test may point this at a local stand-in; nothing else can.
@@ -384,7 +515,8 @@ fn memo_key(ask: &Ask) -> String {
         hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
     }
     format!(
-        "{hash:016x}\u{1f}{}\u{1f}{}\u{1f}{}\u{1f}{}",
+        "{hash:016x}\u{1f}{}:{}\u{1f}{}\u{1f}{}\u{1f}{}",
+        ask.provider,
         ask.model,
         ask.line.trim(),
         ask.variables.join(","),
@@ -428,7 +560,7 @@ impl Assist {
         );
         let client = reqwest::Client::builder()
             .user_agent(agent)
-            .timeout(DEADLINE)
+            .timeout(LOCAL_DEADLINE)
             .connect_timeout(Duration::from_secs(6))
             .build()
             .map_err(|e| e.to_string())?;
@@ -526,12 +658,33 @@ async fn translate(app: &AppHandle, state: &Assist, mut ask: Ask) -> Outcome {
     if line.is_empty() || line.chars().count() > MAX_LINE {
         return not("cannot_translate");
     }
-    let provider = provider_for(&ask.model);
-    if !provider.knows(&ask.model) {
+    let provider: &dyn Provider = match ask.provider.as_str() {
+        "builtin" | "server" => &Local,
+        _ => provider_for(&ask.model),
+    };
+    if ask.provider == "builtin" || !provider.knows(&ask.model) {
         ask.model = provider.default_model().to_string();
     }
-    let Some(key) = secrets::get(app, "anthropic") else {
-        return not("no_key");
+    let deadline = if ask.provider == "builtin" || ask.provider == "server" {
+        LOCAL_DEADLINE
+    } else {
+        DEADLINE
+    };
+    let key = match ask.provider.as_str() {
+        "server" if ask.endpoint.trim().is_empty() => return not("no_server"),
+        "server" => String::new(),
+        "builtin" => match local_ai::endpoint(app).await {
+            Ok((url, key)) => {
+                ask.endpoint = url;
+                key
+            }
+            Err(message) if message == "not_installed" => return not("no_local_ai"),
+            Err(message) => return failed(message),
+        },
+        _ => match secrets::get(app, "anthropic") {
+            Some(key) => key,
+            None => return not("no_key"),
+        },
     };
 
     let memo_key = memo_key(&ask);
@@ -574,7 +727,7 @@ async fn translate(app: &AppHandle, state: &Assist, mut ask: Ask) -> Outcome {
         reply = ask_provider(provider, &client, &key, &ask, &state.plain) => Some(reply),
         // The line was edited: dropping the request closes the connection.
         _ = cancelled => None,
-        _ = tokio::time::sleep(DEADLINE) => Some(Reply::Failed { message: String::new() }),
+        _ = tokio::time::sleep(deadline) => Some(Reply::Failed { message: String::new() }),
     };
     state.inflight.lock().unwrap().remove(&ask.id);
     let ms = started.elapsed().as_millis() as u64;
@@ -641,6 +794,47 @@ pub fn llm_cancel(state: State<'_, Assist>, id: u64) {
     }
 }
 
+/// The models a local server offers, for Settings. Embedding models are left out: they cannot
+/// write an answer.
+#[tauri::command]
+pub async fn llm_server_models(url: String) -> Result<Vec<String>, String> {
+    let base = url.trim().trim_end_matches('/');
+    if !(base.starts_with("http://") || base.starts_with("https://")) {
+        return Err("The address should start with http://".into());
+    }
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(4))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let response = client
+        .get(format!("{base}/models"))
+        .send()
+        .await
+        .map_err(|_| "Nothing is answering at this address. Is the server started?".to_string())?;
+    if !response.status().is_success() {
+        return Err(format!(
+            "The server answered {}",
+            response.status().as_u16()
+        ));
+    }
+    let body: Value = response
+        .json()
+        .await
+        .map_err(|_| "The server's answer could not be read".to_string())?;
+    Ok(read_models(&body))
+}
+
+fn read_models(body: &Value) -> Vec<String> {
+    body.get("data")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|m| m.get("id").and_then(Value::as_str))
+        .filter(|id| !id.to_lowercase().contains("embed"))
+        .map(str::to_string)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -652,8 +846,99 @@ mod tests {
             variables: vec!["rent".into(), "price".into()],
             functions: vec!["f(x)".into()],
             model: model.into(),
+            provider: String::new(),
+            endpoint: String::new(),
             fresh: false,
         }
+    }
+
+    fn local_ask(model: &str) -> Ask {
+        Ask {
+            provider: "server".into(),
+            endpoint: "http://127.0.0.1:1234/v1/".into(),
+            ..ask(model)
+        }
+    }
+
+    fn openai(content: &str, finish: &str) -> String {
+        json!({
+            "choices": [{
+                "index": 0,
+                "finish_reason": finish,
+                "message": { "role": "assistant", "content": content },
+            }],
+        })
+        .to_string()
+    }
+
+    #[test]
+    fn a_local_request_follows_the_openai_chat_api() {
+        let call = Local.call("", &local_ask("qwen3-1.7b"), true);
+        assert_eq!(call.url, "http://127.0.0.1:1234/v1/chat/completions");
+        assert_eq!(header(&call, "authorization"), None);
+        let body = &call.body;
+        assert_eq!(body["model"], "qwen3-1.7b");
+        assert_eq!(body["temperature"], 0);
+        assert_eq!(body["stream"], false);
+        assert_eq!(body["messages"][0]["role"], "system");
+        assert_eq!(body["messages"][0]["content"], SYSTEM_PROMPT);
+        assert_eq!(
+            body["messages"][1]["content"],
+            "Line: tip 18% on $64.50 split 3 ways\nVariables: rent, price\nFunctions: f(x) /no_think"
+        );
+        assert_eq!(body["response_format"]["type"], "json_schema");
+        assert_eq!(
+            body["response_format"]["json_schema"]["schema"],
+            answer_schema()
+        );
+        assert_eq!(body["chat_template_kwargs"]["enable_thinking"], false);
+
+        // The built-in server has a key; other models are not told about thinking.
+        let call = Local.call("s3cret", &local_ask("gemma-3-1b-it"), false);
+        assert_eq!(header(&call, "authorization"), Some("Bearer s3cret"));
+        assert!(!call.body["messages"][1]["content"]
+            .as_str()
+            .unwrap()
+            .contains("/no_think"));
+        assert!(call.body.get("chat_template_kwargs").is_none());
+    }
+
+    #[test]
+    fn a_local_answer_is_read_however_it_is_wrapped() {
+        let plain =
+            r#"{"translatable": true, "expression": "$240 / 4", "note": "split four ways"}"#;
+        let want = Reply::Translated {
+            expression: "$240 / 4".into(),
+            note: "split four ways".into(),
+        };
+        assert_eq!(Local.read(200, None, &openai(plain, "stop")), want);
+        let thought = format!("<think>\nsplit it\n</think>\n{plain}");
+        assert_eq!(Local.read(200, None, &openai(&thought, "stop")), want);
+        let fenced = format!("```json\n{plain}\n```");
+        assert_eq!(Local.read(200, None, &openai(&fenced, "stop")), want);
+
+        let no = r#"{"translatable": false, "expression": "", "note": ""}"#;
+        assert_eq!(
+            Local.read(200, None, &openai(no, "stop")),
+            Reply::CannotTranslate
+        );
+        assert!(matches!(
+            Local.read(200, None, &openai("{\"translatable\": tr", "length")),
+            Reply::Failed { .. }
+        ));
+        // llama.cpp's server answers 503 while it loads the model.
+        assert_eq!(Local.read(503, None, "{}"), Reply::Busy);
+        assert!(matches!(Local.read(404, None, "{}"), Reply::Failed { .. }));
+    }
+
+    #[test]
+    fn server_models_leave_out_embeddings() {
+        let body = json!({ "data": [
+            { "id": "qwen3-1.7b" },
+            { "id": "text-embedding-nomic-embed-text-v1.5" },
+            { "id": "google/gemma-3-27b" },
+        ]});
+        assert_eq!(read_models(&body), vec!["qwen3-1.7b", "google/gemma-3-27b"]);
     }
 
     fn fixture(name: &str) -> String {

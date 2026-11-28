@@ -1,6 +1,7 @@
 mod desktop;
 mod docs;
 mod llm;
+mod local_ai;
 mod quotes;
 mod secrets;
 mod selftest;
@@ -137,6 +138,7 @@ pub fn run() {
         .manage(shell::AppState::default())
         .manage(quotes::QuoteStore::default())
         .manage(llm::Assist::default())
+        .manage(local_ai::LocalAi::default())
         .invoke_handler(tauri::generate_handler![
             shell::settings_load,
             shell::settings_save,
@@ -167,6 +169,11 @@ pub fn run() {
             secrets::secret_set,
             llm::llm_translate,
             llm::llm_cancel,
+            llm::llm_server_models,
+            local_ai::local_ai_status,
+            local_ai::local_ai_download,
+            local_ai::local_ai_cancel,
+            local_ai::local_ai_remove,
             selftest::selftest_plan,
             selftest::selftest_write,
             selftest::selftest_snapshot,
@@ -203,8 +210,8 @@ pub fn run() {
                     api.prevent_exit();
                 }
             }
-            _ => {
-                let _ = app;
-            }
+            // The built-in AI engine is a separate process: stop it with the app.
+            RunEvent::Exit => local_ai::shutdown(app),
+            _ => {}
         });
 }

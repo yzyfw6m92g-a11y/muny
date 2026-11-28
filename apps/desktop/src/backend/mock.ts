@@ -75,6 +75,10 @@ const TRANSLATIONS: Record<string, { expression: string; note: string }> = {
     expression: "$28/hour * 40 hours",
     note: "hours times hourly rate",
   },
+  "my salary plus a 5% raise": {
+    expression: "salary + 5%",
+    note: "salary plus five percent",
+  },
   // A reply that brings in a number of its own: the app must throw it away.
   "what is 3 apples at the usual price": {
     expression: "3 * $0.79",
@@ -99,6 +103,9 @@ export function createMockBackend(): Backend {
   }
   let settings: unknown = null;
   const secrets = new Set<string>(hasKey ? ["anthropic"] : []);
+  // ?llm=1 also has the built-in AI downloaded, so the tests exercise the default path.
+  let localReady = hasKey;
+  const localListeners = new Set<(p: { done: number; total: number } | null) => void>();
   const listeners = new Set<(event: AppEvent) => void>();
   const emit = (event: AppEvent) => listeners.forEach((l) => l(event));
   const sorted = (): DocMeta[] =>
@@ -177,7 +184,12 @@ export function createMockBackend(): Backend {
       // Tests read this to check what was asked — and that nothing was, when it should not be.
       const asked = ((window as unknown as { __asked?: TranslateRequest[] }).__asked ??= []);
       asked.push(request);
-      if (!secrets.has("anthropic")) return { ok: false, reason: "no_key" };
+      if (request.provider === "builtin" && !localReady)
+        return { ok: false, reason: "no_local_ai" };
+      if (request.provider === "anthropic" && !secrets.has("anthropic"))
+        return { ok: false, reason: "no_key" };
+      if (request.provider === "server" && !request.endpoint)
+        return { ok: false, reason: "no_server" };
       // ?llm=slow leaves requests hanging, to show the waiting state.
       if (params.get("llmDelay") === "forever") return new Promise(() => {});
       await new Promise((resolve) => setTimeout(resolve, 120));
@@ -185,6 +197,38 @@ export function createMockBackend(): Backend {
       return hit ? { ok: true, ...hit, ms: 480 } : { ok: false, reason: "cannot_translate" };
     },
     cancelTranslate: () => {},
+    localAiStatus: async () => ({
+      supported: true,
+      ready: localReady,
+      downloading: null,
+      remaining: localReady ? 0 : 1_124_340_731,
+      running: false,
+      error: null,
+      model: "Qwen3 1.7B",
+    }),
+    localAiDownload: async () => {
+      const total = 1_124_340_731;
+      for (let step = 1; step <= 4; step++) {
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        localListeners.forEach((l) => l({ done: (total * step) / 4, total }));
+      }
+      localReady = true;
+      localListeners.forEach((l) => l(null));
+    },
+    localAiCancel: async () => {},
+    localAiRemove: async () => {
+      localReady = false;
+      localListeners.forEach((l) => l(null));
+    },
+    onLocalAi: (listener) => {
+      localListeners.add(listener);
+      return () => localListeners.delete(listener);
+    },
+    serverModels: async (url) => {
+      if (!/127\.0\.0\.1|localhost/.test(url))
+        throw new Error("Nothing is answering at this address.");
+      return ["qwen3-1.7b", "gemma-3-1b-it"];
+    },
 
     copyText: async (text) => {
       try {

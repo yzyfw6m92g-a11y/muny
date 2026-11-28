@@ -37,8 +37,27 @@ export interface TranslateRequest {
   variables: string[];
   functions: string[];
   model: string;
+  /** Where the translating happens. */
+  provider: "builtin" | "server" | "anthropic";
+  /** For `server`: its OpenAI-compatible base address. */
+  endpoint?: string;
   /** Ask again even if an answer is saved (used when measuring latency). */
   fresh?: boolean;
+}
+
+/** The built-in AI: a model and the engine that runs it, downloaded once. */
+export interface LocalAiStatus {
+  /** This system has a build of the engine. */
+  supported: boolean;
+  /** Downloaded and checked. */
+  ready: boolean;
+  downloading: { done: number; total: number } | null;
+  /** Bytes still to download. */
+  remaining: number;
+  running: boolean;
+  error: string | null;
+  /** The model's name, for display. */
+  model: string;
 }
 
 export type TranslateResult =
@@ -55,6 +74,8 @@ export type TranslateResult =
       reason:
         | "cannot_translate"
         | "no_key"
+        | "no_local_ai"
+        | "no_server"
         | "bad_key"
         | "refused"
         | "timeout"
@@ -120,6 +141,15 @@ export interface Backend {
   translate(request: TranslateRequest): Promise<TranslateResult>;
   /** Stop waiting for a translation whose line has changed. */
   cancelTranslate(id: number): void;
+  /** The built-in AI's state; downloading runs in the background. */
+  localAiStatus(): Promise<LocalAiStatus>;
+  localAiDownload(): Promise<void>;
+  localAiCancel(): Promise<void>;
+  localAiRemove(): Promise<void>;
+  /** Called with download progress, and with null when the built-in AI's state changes. */
+  onLocalAi(listener: (progress: { done: number; total: number } | null) => void): () => void;
+  /** The models a local server such as LM Studio or Ollama offers. */
+  serverModels(url: string): Promise<string[]>;
 
   // system
   copyText(text: string): Promise<void>;

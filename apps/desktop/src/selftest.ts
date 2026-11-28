@@ -5,7 +5,7 @@ import { backend } from "./backend";
 import type { ExportFormat } from "./lib/export";
 import { editor } from "./editor/Editor";
 import { platform } from "./platform";
-import { assistReport, hasKey } from "./state/assist";
+import { assistReport, hasKey, refreshKey } from "./state/assist";
 import {
   createDoc,
   currentDoc,
@@ -61,7 +61,17 @@ type Step =
   /** Wait until AI assist has nothing in flight (and typing has been idle long enough). */
   | { do: "waitAssist"; ms?: number }
   /** Time translations with one model: `lines` are asked afresh, one after another. */
-  | { do: "latency"; model: string; lines: string[]; file: string }
+  /** Download the built-in AI the way the Download button does, and wait until it is ready. */
+  | { do: "localAi"; file: string; ms?: number }
+  | {
+      do: "latency";
+      model: string;
+      lines: string[];
+      file: string;
+      /** Defaults to Anthropic, as before; `builtin` times the model on this computer. */
+      provider?: "builtin" | "server" | "anthropic";
+      endpoint?: string;
+    }
   /** Point at a line's result, as the mouse would, and write down what the hover card says. */
   | { do: "hover"; line: number; file?: string }
   /** Bring up quick entry, type, press Enter; the outcome goes into the `shell` report. */
@@ -319,6 +329,8 @@ async function run(steps: Step[]) {
             variables: [],
             functions: [],
             model: step.model,
+            provider: step.provider ?? "anthropic",
+            endpoint: step.endpoint,
             fresh: true,
           });
           runs.push({
@@ -334,6 +346,32 @@ async function run(steps: Step[]) {
         await invoke("selftest_write", {
           name: step.file,
           text: JSON.stringify({ model: step.model, runs }, null, 2),
+        });
+        break;
+      }
+      case "localAi": {
+        const started = performance.now();
+        const events: { at: number; done?: number; total?: number; changed?: boolean }[] = [];
+        const stop = backend.onLocalAi((p) =>
+          events.push({ at: Math.round(performance.now() - started), ...(p ?? { changed: true }) }),
+        );
+        const before = await backend.localAiStatus();
+        await backend.localAiDownload();
+        let status = await backend.localAiStatus();
+        const deadline = started + (step.ms ?? 600_000);
+        while (status.downloading && performance.now() < deadline) {
+          await sleep(500);
+          status = await backend.localAiStatus();
+        }
+        stop();
+        await refreshKey();
+        await invoke("selftest_write", {
+          name: step.file,
+          text: JSON.stringify(
+            { before, after: status, ms: Math.round(performance.now() - started), events },
+            null,
+            2,
+          ),
         });
         break;
       }

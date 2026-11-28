@@ -1,6 +1,6 @@
 [package]
 name = "muny"
-version = "1.0.1"
+version = "1.1.0"
 description = "Type math on the left, get answers on the right. Live prices included."
 authors = ["The Muny contributors"]
 license = "MIT"
@@ -32,6 +32,9 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-autostart = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls"] }
+# Built-in AI: checking downloads, and a key for the local server.
+sha2 = "0.10"
+getrandom = "0.3"
 
 # Used by the self-test mode to snapshot the web view and read window-control positions.
 [target.'cfg(target_os = "macos")'.dependencies]

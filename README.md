@@ -140,10 +140,17 @@ saved, clearly marked as out of date — never a blank and never an old number p
 
 Prices may be delayed. Nothing in Muny is investment advice.
 
-## Plain English, with your own AI key
+## Plain English, with AI on your own computer
 
-If you add an [Anthropic API key](https://platform.claude.com) in Settings → AI assist, Muny can
-read lines the calculator cannot:
+Muny can read lines the calculator cannot. In Settings → AI assist, choose where the AI runs:
+
+- **Built-in (free, private).** One click downloads a small model, Qwen3 1.7B (about 1.1 GB), and
+  [llama.cpp](https://github.com/ggml-org/llama.cpp) to run it. They run on your computer, with
+  network access switched off, in about 2 GB of memory. On Apple Silicon Macs they use the
+  graphics chip; on Windows and Intel Macs, the processor.
+- **LM Studio or Ollama (free, private).** If you already run one of them, point Muny at its
+  server and pick any model you have.
+- **Anthropic API (your key, billed).** The most capable option, for people who have a key.
 
 ```text
 tip 18% on $64.50 split 3 ways                    $25.37
@@ -161,16 +168,32 @@ with it.
 
 - **It cannot invent numbers.** A reading is thrown away unless every number in it is one you
   wrote, in figures or in words. Prices and exchange rates always come from Muny's own sources.
-- **What is sent:** the one line, after you pause typing, and the _names_ of the variables and
-  functions on your sheet. Never their values, never other lines. It goes straight from your
-  computer to Anthropic using your key; usage is billed to your Anthropic account.
-- **Without a key, or with the switch off, nothing is sent** and everything else works.
+- **What is sent:** the one line, after you pause typing, and the _names_ of any variables and
+  functions on your sheet that the line mentions. Never their values, never other lines. With the built-in model or a
+  local server, it stays on your computer. With Anthropic, it goes from your computer to
+  Anthropic using your key, and usage is billed to your Anthropic account.
+- **Until one of the three is set up, or with the switch off, nothing is sent** and everything
+  else works.
 
-The model is `claude-opus-5-5` at low effort by default; Settings also offers `claude-sonnet-5-5`
-and `claude-haiku-5-5`.
+**How well the built-in model does.** Muny's choice of model was made by running 30 plain-English
+lines through Muny's own engine and checking each answer (on an M2 Pro Mac, through LM Studio's
+llama.cpp engine, with `packages/engine/test/llm-bench.test.ts`):
 
-**How long it takes.** Not measured yet: no API key was available when this release was built,
-so the feature was tested against a local stand-in for the API. With a key, this prints the
+| Model (4-bit) | Size   | Right    | Time per line |
+| ------------- | ------ | -------- | ------------- |
+| Qwen3 1.7B    | 1.1 GB | 22–23/30 | about 0.5 s   |
+| Gemma 3 1B    | 0.8 GB | 14/30    | about 0.4 s   |
+
+A small model reads most everyday lines (currency and share conversions, discounts, splits, loan
+payments, unit conversions) and misreads some (a missing bracket in "split 3 ways", "add 15
+percent" written as a division). The reading is always shown beside the line, so a misreading is
+visible, and an answer with a number you did not write is thrown away.
+
+For Anthropic, the model is `claude-opus-5-5` at low effort by default; Settings also offers
+`claude-sonnet-5-5` and `claude-haiku-5-5`.
+
+**How long Anthropic takes.** Not measured yet: no API key was available when this release was
+built, so that path was tested against a local stand-in for the API. With a key, this prints the
 round-trip time for all three models through the real app:
 
 ```bash
@@ -205,7 +228,9 @@ No telemetry, no analytics, no account. Muny contacts only:
 
 - the price sources above, with the currency codes and ticker symbols on your sheet;
 - GitHub, to look for a new version;
-- Anthropic, only if you add a key for AI assist, as described above.
+- for the built-in AI, once, when you click Download: GitHub (the llama.cpp engine) and Hugging
+  Face (the model), each checked against a fingerprint built into Muny;
+- Anthropic, only if you choose it for AI assist and add a key, as described above.
 
 Your sheets are text files on your own disk. API keys are kept in the macOS Keychain or the
 Windows Credential Manager and are never written to a file or shown again.

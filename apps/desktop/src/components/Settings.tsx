@@ -6,9 +6,12 @@ import { backend } from "../backend";
 import { hotkeyFromEvent, SHORTCUTS } from "../lib/shortcuts";
 import { shortcutLabel } from "../platform";
 import { refreshKey, resetAssist } from "../state/assist";
+import type { LocalAiStatus } from "../backend/types";
 import { refreshDocs, syncFromDisk } from "../state/docs";
 import {
+  DEFAULT_SERVER_URL,
   LLM_MODELS,
+  LLM_PROVIDERS,
   settings,
   STOCK_PROVIDERS,
   update,
@@ -573,6 +576,10 @@ function LiveData({ s }: { s: AppSettings }) {
 }
 
 function Assist({ s }: { s: AppSettings }) {
+  const changed = () => {
+    void refreshKey();
+    resetAssist();
+  };
   return (
     <>
       <h3>Plain-English lines</h3>
@@ -582,7 +589,7 @@ function Assist({ s }: { s: AppSettings }) {
         an expression, shown beside the line as <i>read as: …</i>. The app then does the arithmetic
         itself, so the answer is exact and you can see how it was reached.
       </div>
-      <Row label="Translate lines with AI" hint="Has no effect until a key is saved below.">
+      <Row label="Translate lines with AI" hint="Has no effect until the choice below is set up.">
         <Switch
           label="Translate lines with AI"
           checked={s.llmEnabled}
@@ -592,34 +599,60 @@ function Assist({ s }: { s: AppSettings }) {
           }}
         />
       </Row>
-      <SecretField
-        name="anthropic"
-        label="Anthropic API key"
-        placeholder="sk-ant-…"
-        hint="From the Claude Console (platform.claude.com). Stored in your system keychain, never in a file, and never shown again. Usage is billed to your Anthropic account."
-        onChange={() => {
-          void refreshKey();
-          resetAssist();
-        }}
-      />
-      <Row label="Model" hint="Opus is the most capable, Haiku the quickest and cheapest.">
+      <Row
+        label="Where the AI runs"
+        hint="Built-in, and LM Studio or Ollama, run on this computer for free. Anthropic needs your own key and is billed."
+      >
         <Select
-          label="Model"
-          value={s.llmModel}
-          options={LLM_MODELS.map((m) => ({ value: m.id as string, label: m.label }))}
-          onChange={(llmModel) => {
-            update({ llmModel });
-            resetAssist();
+          label="Where the AI runs"
+          value={s.llmProvider}
+          options={LLM_PROVIDERS.map((p) => ({ value: p.id, label: p.label }))}
+          onChange={(llmProvider) => {
+            update({ llmProvider });
+            changed();
           }}
         />
       </Row>
+      {s.llmProvider === "builtin" && <BuiltInAi onChange={changed} />}
+      {s.llmProvider === "server" && <LocalServer s={s} />}
+      {s.llmProvider === "anthropic" && (
+        <>
+          <SecretField
+            name="anthropic"
+            label="Anthropic API key"
+            placeholder="sk-ant-…"
+            hint="From the Claude Console (platform.claude.com). Stored in your system keychain, never in a file, and never shown again. Usage is billed to your Anthropic account."
+            onChange={changed}
+          />
+          <Row label="Model" hint="Opus is the most capable, Haiku the quickest and cheapest.">
+            <Select
+              label="Model"
+              value={s.llmModel}
+              options={LLM_MODELS.map((m) => ({ value: m.id as string, label: m.label }))}
+              onChange={(llmModel) => {
+                update({ llmModel });
+                resetAssist();
+              }}
+            />
+          </Row>
+        </>
+      )}
       <h3>What is sent, and when</h3>
       <div class="note">
         <b>Only</b> a line that the calculator could not read and that is written in words with a
-        number or a question in it, after you have paused typing. With it go the <b>names</b> of the
-        variables and functions on your sheet — never their values, never other lines, never the
-        rest of the sheet. It goes straight from this computer to Anthropic’s API using your key.
-        With no key, or with the switch off, nothing is ever sent.
+        number or a question in it, after you have paused typing. With it go the <b>names</b> of any
+        variables and functions on your sheet that the line mentions — never their values, never
+        other lines, never the rest of the sheet.{" "}
+        {s.llmProvider === "builtin" &&
+          "It goes to the model running on this computer and nowhere else: the engine runs with network access switched off and answers only this computer."}
+        {s.llmProvider === "server" && (
+          <>
+            It goes to the server at <span class="mono">{s.llmServerUrl}</span>. LM Studio and
+            Ollama run on this computer; an address that points elsewhere sends the line there.
+          </>
+        )}
+        {s.llmProvider === "anthropic" &&
+          "It goes straight from this computer to Anthropic’s API using your key. With no key, nothing is ever sent."}
       </div>
       <div class="note">
         The model translates; it never calculates. A reading that contains any number you did not
@@ -627,6 +660,184 @@ function Assist({ s }: { s: AppSettings }) {
         come from the app’s own data sources. Each reading is saved on this computer, so the same
         question is not asked twice.
       </div>
+    </>
+  );
+}
+
+const gigabytes = (bytes: number) => `${(bytes / 1e9).toFixed(1)} GB`;
+
+/** Download, progress, and removal of the model that runs inside the app. */
+function BuiltInAi(props: { onChange: () => void }) {
+  const [status, setStatus] = useState<LocalAiStatus | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const refresh = () =>
+    void backend.localAiStatus().then(
+      (st) => {
+        setStatus(st);
+        setProgress(st.downloading);
+      },
+      () => setStatus(null),
+    );
+  useEffect(() => {
+    refresh();
+    return backend.onLocalAi((p) => {
+      if (p) setProgress(p);
+      else {
+        setProgress(null);
+        refresh();
+        props.onChange();
+      }
+    });
+  }, []);
+  if (!status) return null;
+  if (!status.supported)
+    return (
+      <div class="note">
+        The built-in model is not available on this system. LM Studio or Ollama may be.
+      </div>
+    );
+  const percent =
+    progress && progress.total ? Math.floor((progress.done / progress.total) * 100) : 0;
+  const hint = status.ready
+    ? "Downloaded and checked. It starts with the first line it reads, and stops after 10 minutes without use to give its memory back."
+    : progress
+      ? `Downloading… ${percent}%${progress.total ? ` of ${gigabytes(progress.total)}` : ""}. It carries on if you close Settings.`
+      : `A one-time download of ${gigabytes(status.remaining)}. It uses about 2 GB of memory while it works.`;
+  return (
+    <>
+      <Row label={`Built-in model: ${status.model}`} hint={hint}>
+        {status.ready ? (
+          <button type="button" class="btn" onClick={() => void backend.localAiRemove()}>
+            Remove
+          </button>
+        ) : progress ? (
+          <button type="button" class="btn" onClick={() => void backend.localAiCancel()}>
+            Cancel
+          </button>
+        ) : (
+          <button
+            type="button"
+            class="btn btn-primary"
+            onClick={() => {
+              setProgress({ done: 0, total: status.remaining });
+              void backend.localAiDownload();
+            }}
+          >
+            Download
+          </button>
+        )}
+      </Row>
+      {progress && (
+        <div
+          class="meter"
+          role="progressbar"
+          aria-label="Download progress"
+          aria-valuenow={percent}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div class="meter-fill" style={{ width: `${percent}%` }} />
+        </div>
+      )}
+      {status.error && (
+        <div class="row-hint status-bad" role="alert">
+          {status.error}
+        </div>
+      )}
+      <div class="note">
+        The model is <b>Qwen3 1.7B</b> from Alibaba’s Qwen team (Apache 2.0 licence), run by{" "}
+        <b>llama.cpp</b> (MIT licence). Both come from fixed addresses, are checked against
+        fingerprints built into the app, and are kept in its data folder; Remove deletes them. A
+        small model reads most everyday lines. When it misreads one, the reading beside the line
+        shows how.
+      </div>
+    </>
+  );
+}
+
+/** An OpenAI-compatible server on this computer, such as LM Studio or Ollama. */
+function LocalServer({ s }: { s: AppSettings }) {
+  const [address, setAddress] = useState(s.llmServerUrl);
+  const [models, setModels] = useState<string[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const look = (url: string) => {
+    setError(null);
+    backend.serverModels(url).then(
+      (list) => {
+        setModels(list);
+        if (list.length && !list.includes(settings.value.llmServerModel)) {
+          update({ llmServerModel: list[0] });
+          resetAssist();
+        }
+      },
+      (err: unknown) => {
+        setModels(null);
+        setError(err instanceof Error ? err.message : String(err));
+      },
+    );
+  };
+  useEffect(() => look(s.llmServerUrl), []);
+  return (
+    <>
+      <Row
+        label="Server address"
+        hint={
+          <>
+            LM Studio: <span class="mono">http://127.0.0.1:1234/v1</span> · Ollama:{" "}
+            <span class="mono">http://127.0.0.1:11434/v1</span>. Start the server in that app first.
+          </>
+        }
+      >
+        <form
+          style={{ display: "flex", gap: "6px" }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const url = address.trim() || DEFAULT_SERVER_URL;
+            setAddress(url);
+            update({ llmServerUrl: url });
+            resetAssist();
+            look(url);
+          }}
+        >
+          <input
+            class="input"
+            aria-label="Server address"
+            spellcheck={false}
+            value={address}
+            onInput={(e) => setAddress(e.currentTarget.value)}
+          />
+          <button type="submit" class="btn">
+            Connect
+          </button>
+        </form>
+      </Row>
+      {error && (
+        <div class="row-hint status-bad" role="alert">
+          {error}
+        </div>
+      )}
+      {models &&
+        (models.length ? (
+          <Row
+            label="Model"
+            hint="Small models answer fastest. Qwen3 1.7B did well in Muny’s tests."
+          >
+            <Select
+              label="Server model"
+              value={s.llmServerModel}
+              options={models.map((m) => ({ value: m, label: m }))}
+              onChange={(llmServerModel) => {
+                update({ llmServerModel });
+                resetAssist();
+              }}
+            />
+          </Row>
+        ) : (
+          <div class="note">
+            The server has no chat models yet. Download one in LM Studio, or with{" "}
+            <span class="mono">ollama pull</span>.
+          </div>
+        ))}
     </>
   );
 }

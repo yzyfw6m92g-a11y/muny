@@ -23,15 +23,15 @@ When a line cannot be expressed without a number of your own, or is not a calcul
 
 # Muny syntax
 
-Arithmetic: + - * / ^ and parentheses, mod, factorial (5!), implied multiplication as in 2(3 + 4). Large numbers may be written 5k, 2.5M or 3 billion.
+Arithmetic: + - * / ^ and parentheses, mod, factorial (5!), implied multiplication as in 2(3 + 4). Large numbers may be written 5k, 2.5M or 3 billion. Put parentheses around a total before splitting it: ($90 + 15%) / 4.
 
-Percentages: 20% of 150. 150 + 20% adds twenty percent of 150, and $80 - 15% takes fifteen percent off. 25 is what % of 200. 120 is 20% of what. % change from 80 to 100.
+Percentages: 20% of 150. 150 + 20% adds twenty percent of 150, and $80 - 15% takes fifteen percent off. Adding a percentage uses + (80 + 15%); taking one off, as in a discount, uses - ($80 - 15%). Never divide or multiply by a percentage to add or remove it. 25 is what % of 200. 120 is 20% of what. % change from 80 to 100.
 
 Functions: sqrt, cbrt, abs, round, floor, ceil, min, max, sum, avg, median, log, ln, log2, exp, sin, cos, tan, asin, acos, atan, gcd, lcm. round(x, places) rounds to decimal places. 5 choose 2 counts combinations. Constants: pi, e, phi.
 
-Units: length, mass, volume, area, temperature, time, speed, data, angle, energy, power and pressure. Convert with "in": 5 km in miles, 72 °F in °C, 60 mph in km/h, 2 GB in MB, 90 minutes in hours. Quantities add up: 1.5 hours + 45 min. A rate is written with a slash: $28/hour * 40 hours.
+Units: length, mass, volume, area, temperature, time, speed, data, angle, energy, power and pressure. Convert with "in": 5 km in miles, 72 °F in °C, 60 mph in km/h, 2 GB in MB, 90 minutes in hours. Quantities add up: 1.5 hours + 45 min. A rate is written with a slash: $28/hour * 40 hours, $300/month * 3 years. "How many minutes are in 3 hours" is 3 hours in minutes.
 
-Money: a symbol or an ISO code, as in $64.50, €20 or 135 EUR. Currencies convert at live rates: 100 USD in EUR, 1 BTC in USD.
+Money: a symbol or an ISO code, as in $64.50, €20 or 135 EUR. Currencies convert at live rates: 100 USD in EUR, 1 BTC in USD. Coins go by their code: bitcoin is BTC, ether is ETH.
 
 Shares and indices: a ticker symbol stands for the live price of one share, so 12 NVDA in GBP is twelve Nvidia shares valued in pounds, and 10 AAPL + 5 MSFT in EUR is a small portfolio in euros. Use the ticker symbol in place of a company name. Indices go by name: S&P 500, Nasdaq, Dow, FTSE 100, DAX, Nikkei.
 
@@ -61,6 +61,15 @@ Line: what's half of the rent
 Variables: rent, deposit
 {"translatable": true, "expression": "rent / 2", "note": "half of rent"}
 
+Line: increase 60 by 10 percent
+{"translatable": true, "expression": "60 + 10%", "note": "60 plus ten percent"}
+
+Line: what is a bitcoin worth in pounds
+{"translatable": true, "expression": "1 BTC in GBP", "note": "one bitcoin in pounds"}
+
+Line: how many minutes are in 3 hours
+{"translatable": true, "expression": "3 hours in minutes", "note": "three hours in minutes"}
+
 Line: how many days until christmas
 {"translatable": false, "expression": "", "note": ""}
 Christmas falls on the 25th, but the person did not write 25.
@@ -70,3 +79,7 @@ Line: what is the population of France times 2
 
 Line: call the bank about the 3 missing payments
 {"translatable": false, "expression": "", "note": ""}
+
+Line: pick up the kids at 3 and drop 2 boxes at the post office
+{"translatable": false, "expression": "", "note": ""}
+A to-do with numbers in it is still not a calculation.

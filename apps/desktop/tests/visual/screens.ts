@@ -124,7 +124,11 @@ export const SCREENS: Screen[] = [
   {
     id: "settings-ai",
     params: { platform: "windows" },
-    setup: openSettings("AI assist"),
+    setup: async (page) => {
+      await openSettings("AI assist")(page);
+      // The built-in model's row appears once its status has been read.
+      await page.getByText("Built-in model:", { exact: false }).waitFor();
+    },
     geometry: SETTINGS_GEOMETRY,
   },
   {

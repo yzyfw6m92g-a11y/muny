@@ -57,7 +57,7 @@ pmt(400k, 6.5%, 30 years)
 255 in hex
 
 # Plain English
-// Add an AI key in Settings and lines like this one get an answer too:
+// Turn on AI in Settings (it can run on this computer, free) and lines like this get an answer:
 tip 18% on $64.50 split 3 ways
 
 // Press {MOD}/ for every shortcut and {MOD}, for settings.

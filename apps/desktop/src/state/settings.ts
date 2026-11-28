@@ -10,6 +10,15 @@ export const LLM_MODELS = [
   { id: "claude-haiku-5-5", label: "Claude Haiku 5.5", hint: "Fastest" },
 ] as const;
 
+/** Where plain-English lines are translated. */
+export const LLM_PROVIDERS = [
+  { id: "builtin", label: "Built-in (free)" },
+  { id: "server", label: "LM Studio or Ollama" },
+  { id: "anthropic", label: "Anthropic API" },
+] as const;
+export type LlmProvider = (typeof LLM_PROVIDERS)[number]["id"];
+export const DEFAULT_SERVER_URL = "http://127.0.0.1:1234/v1";
+
 export const STOCK_PROVIDERS = [
   { id: "auto", label: "Automatic" },
   { id: "finnhub", label: "Finnhub (your key)" },
@@ -33,7 +42,12 @@ export interface AppSettings {
   /** The notice about stock prices (feed failing, or no source at all) was dismissed. */
   stockPromptDismissed: boolean;
   llmEnabled: boolean;
+  llmProvider: LlmProvider;
+  /** The Anthropic model. */
   llmModel: string;
+  /** A local server's OpenAI-compatible address, and the model chosen on it. */
+  llmServerUrl: string;
+  llmServerModel: string;
   quickEntryHotkey: string;
   launchAtLogin: boolean;
   /** Keep running in the menu bar / tray when the window is closed. */
@@ -56,7 +70,10 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   allowUnofficialStocks: true,
   stockPromptDismissed: false,
   llmEnabled: true,
+  llmProvider: "builtin",
   llmModel: "claude-opus-5-5",
+  llmServerUrl: DEFAULT_SERVER_URL,
+  llmServerModel: "",
   quickEntryHotkey: "Alt+Shift+N",
   launchAtLogin: false,
   keepInTray: true,
@@ -121,7 +138,18 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     allowUnofficialStocks: bool(r.allowUnofficialStocks, d.allowUnofficialStocks),
     stockPromptDismissed: bool(r.stockPromptDismissed, d.stockPromptDismissed),
     llmEnabled: bool(r.llmEnabled, d.llmEnabled),
+    llmProvider: oneOf(
+      r.llmProvider,
+      LLM_PROVIDERS.map((p) => p.id),
+      d.llmProvider,
+    ),
     llmModel: oneOf(r.llmModel, LLM_MODELS.map((m) => m.id) as string[], d.llmModel),
+    llmServerUrl:
+      typeof r.llmServerUrl === "string" && r.llmServerUrl.trim()
+        ? r.llmServerUrl.trim().slice(0, 200)
+        : d.llmServerUrl,
+    llmServerModel:
+      typeof r.llmServerModel === "string" ? r.llmServerModel.slice(0, 200) : d.llmServerModel,
     quickEntryHotkey:
       typeof r.quickEntryHotkey === "string" ? r.quickEntryHotkey.slice(0, 40) : d.quickEntryHotkey,
     launchAtLogin: bool(r.launchAtLogin, d.launchAtLogin),

@@ -1,0 +1,36 @@
+{
+  "steps": [
+    {
+      "do": "settings",
+      "patch": {
+        "allowUnofficialStocks": true,
+        "llmProvider": "server",
+        "llmServerUrl": "http://127.0.0.1:1234/v1",
+        "llmServerModel": "qwen3-1.7b"
+      }
+    },
+    {
+      "do": "sheet",
+      "name": "Plain English",
+      "text": "rent = $1450\nkitchen cabinets = $4,500\nsplit $240 between 4 people\nwhat's 15% of my rent\nmonthly payment on a 25k car loan at 7% for 5 years\nwhat is the kitchen cabinets cost plus 8% tax\nhow much is 3 ether in dollars\nremember to buy 2 cartons of milk\n"
+    },
+    { "do": "waitAssist", "ms": 90000 },
+    { "do": "waitPrices", "ms": 25000 },
+    { "do": "results", "file": "results.json" },
+    { "do": "snapshot", "file": "llm-local.png" },
+    {
+      "do": "latency",
+      "provider": "server",
+      "endpoint": "http://127.0.0.1:1234/v1",
+      "model": "qwen3-1.7b",
+      "lines": [
+        "split $240 between 4 people",
+        "how many miles is 42 km",
+        "20 percent off $149.99",
+        "35 hours at $22 an hour"
+      ],
+      "file": "latency.json"
+    },
+    { "do": "exit" }
+  ]
+}

@@ -1065,6 +1065,25 @@
 .status-bad {
   color: var(--danger);
 }
+/* Download progress for the built-in AI model. */
+.meter {
+  height: 6px;
+  margin: 0 0 var(--s3);
+  border-radius: 3px;
+  background: var(--bg-sunken);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.meter-fill {
+  height: 100%;
+  background: var(--accent-fill);
+  transition: width 200ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .meter-fill {
+    transition: none;
+  }
+}
 
 /* ── shortcuts sheet and about ───────────────────────────────────────────────────────────── */
 

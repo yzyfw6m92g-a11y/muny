@@ -26,6 +26,17 @@ work of others. This file names them and the terms they are used under.
 The complete list, with versions, is in `package-lock.json` and
 `apps/desktop/src-tauri/Cargo.lock`.
 
+## Downloaded on request (built-in AI)
+
+Not shipped with the app. They are downloaded only when you click Download in Settings → AI
+assist, from the addresses below, and checked against SHA-256 fingerprints in
+`apps/desktop/src-tauri/src/local_ai.rs`.
+
+| Component                                                                                                                     | Copyright                 | Licence                                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------- |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp) release b12833 (`llama-server`, libraries)                                 | The ggml authors          | MIT; the Windows build also includes LLVM OpenMP (Apache-2.0 with LLVM exception) |
+| [Qwen3 1.7B](https://huggingface.co/Qwen/Qwen3-1.7B), 4-bit GGUF by [Unsloth](https://huggingface.co/unsloth/Qwen3-1.7B-GGUF) | Alibaba Cloud (Qwen team) | Apache-2.0                                                                        |
+
 ## Data
 
 | Data                                    | Source                                                                                                                                                                                                                            | Terms                                                                                                                                                                                |
@@ -35,6 +46,6 @@ The complete list, with versions, is in `package-lock.json` and
 | Crypto prices                           | Coinbase public exchange-rate endpoint                                                                                                                                                                                            | Public endpoint                                                                                                                                                                      |
 | Share and index prices                  | Yahoo Finance's public feed by default; or the provider whose key you add — [Finnhub](https://finnhub.io), [Twelve Data](https://twelvedata.com) or [Alpha Vantage](https://www.alphavantage.co) — under your agreement with them | Yahoo's feed is unofficial: undocumented, not permitted for automated access without permission under Yahoo's terms, and liable to stop working. It can be switched off in Settings. |
 | Company names for autocomplete          | [Nasdaq Trader symbol directory](https://www.nasdaqtrader.com/trader.aspx?id=symboldirdefs)                                                                                                                                       | Published for public use                                                                                                                                                             |
-| Plain-English translation               | [Anthropic API](https://platform.claude.com), with your own key                                                                                                                                                                   | Your agreement with Anthropic                                                                                                                                                        |
+| Plain-English translation               | The built-in model or a local server on your computer; or the [Anthropic API](https://platform.claude.com), with your own key                                                                                                     | Licences above for the built-in model; your agreement with Anthropic for its API                                                                                                     |
 
 Prices may be delayed and may be wrong. Nothing in Muny is investment advice.

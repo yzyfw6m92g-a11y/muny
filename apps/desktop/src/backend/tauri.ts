@@ -6,6 +6,7 @@ import type {
   AppEvent,
   Backend,
   DocMeta,
+  LocalAiStatus,
   QuoteBatch,
   SaveFilter,
   SearchHit,
@@ -49,6 +50,18 @@ export function createTauriBackend(): Backend {
 
     translate: (request: TranslateRequest) => invoke<TranslateResult>("llm_translate", { request }),
     cancelTranslate: (id) => void invoke("llm_cancel", { id }),
+    localAiStatus: () => invoke<LocalAiStatus>("local_ai_status"),
+    localAiDownload: () => invoke("local_ai_download"),
+    localAiCancel: () => invoke("local_ai_cancel"),
+    localAiRemove: () => invoke("local_ai_remove"),
+    onLocalAi: (listener) => {
+      const stops = [
+        listen<{ done: number; total: number }>("local-ai-progress", (e) => listener(e.payload)),
+        listen("local-ai-changed", () => listener(null)),
+      ];
+      return () => stops.forEach((stop) => void stop.then((unlisten) => unlisten()));
+    },
+    serverModels: (url) => invoke<string[]>("llm_server_models", { url }),
 
     copyText: (text) => invoke("copy_text", { text }),
     saveFile: (suggestedName, data, filters: SaveFilter[]) =>

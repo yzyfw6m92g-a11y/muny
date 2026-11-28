@@ -36,14 +36,37 @@ const entries = new Map<string, Entry>();
 export const assistTick = signal(0);
 /** Bumped when only the "reading…" markers change: the sheet must be redrawn. */
 export const assistMarks = signal(0);
-/** Whether an API key is saved. Without one, nothing is ever sent. */
+/** Whether an Anthropic API key is saved. */
 export const hasKey = signal(false);
+/** Whether the built-in model is downloaded. */
+export const localReady = signal(false);
 
+/** Look again at what can translate: the saved key and the built-in model. */
 export async function refreshKey() {
-  hasKey.value = await backend.hasSecret("anthropic").catch(() => false);
+  const [key, local] = await Promise.all([
+    backend.hasSecret("anthropic").catch(() => false),
+    backend
+      .localAiStatus()
+      .then((s) => s.ready)
+      .catch(() => false),
+  ]);
+  hasKey.value = key;
+  localReady.value = local;
 }
 
-const enabled = () => settings.value.llmEnabled && hasKey.value;
+/** Whatever is chosen in Settings can translate right now. Otherwise nothing is ever sent. */
+const enabled = () => {
+  const s = settings.value;
+  if (!s.llmEnabled) return false;
+  switch (s.llmProvider) {
+    case "builtin":
+      return localReady.value;
+    case "server":
+      return Boolean(s.llmServerUrl.trim() && s.llmServerModel.trim());
+    default:
+      return hasKey.value;
+  }
+};
 
 /** The expression a line has been read as, for the engine. */
 export function readingOf(line: string): string | undefined {
@@ -72,6 +95,28 @@ interface Scope {
   key: string;
   variables: string[];
   functions: string[];
+}
+
+/**
+ * The names one line could be talking about. A name goes with the line only when the line
+ * mentions it, or a word of it (`deposit` for `security deposit`): fewer names to choose from
+ * keeps a small model from picking the wrong one, and sends less.
+ */
+function scopeFor(line: string, scope: Scope): Scope {
+  const words: string[] = line.toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? [];
+  const mentioned = (name: string) => {
+    const parts = name
+      .toLowerCase()
+      .split(/[\s_]+/)
+      .filter(Boolean);
+    return (
+      words.includes(name.toLowerCase()) ||
+      parts.some((part) => part.length >= 3 && words.some((word) => word.startsWith(part)))
+    );
+  };
+  const variables = scope.variables.filter(mentioned);
+  const functions = scope.functions.filter((f) => mentioned(f.replace(/\(.*$/, "")));
+  return { key: [...variables, "|", ...functions].join(","), variables, functions };
 }
 
 function scopeOf(results: SheetResult): Scope {
@@ -142,6 +187,7 @@ function flush() {
 
   for (const line of work.lines) {
     if (active >= MAX_ACTIVE) break;
+    const names = scopeFor(line, scope);
     const entry = entries.get(line);
     if (entry) {
       if (entry.state === "waiting") continue;
@@ -152,7 +198,7 @@ function flush() {
       // A "no" stands until the names on the sheet change: a new variable may be what the
       // line was talking about. A reading that no longer calculates is asked about again
       // for the same reason.
-      if (entry.state !== "later" && entry.scope === scope.key) continue;
+      if (entry.state !== "later" && entry.scope === names.key) continue;
     }
     if (started.length >= MAX_PER_MINUTE) {
       retryAt = Math.min(retryAt, started[0] + 60_000);
@@ -160,7 +206,7 @@ function flush() {
     }
     started.push(now);
     active++;
-    void ask(line, scope);
+    void ask(line, names);
   }
   if (retryAt !== Infinity) {
     clearTimeout(timer);
@@ -178,7 +224,15 @@ async function ask(line: string, scope: Scope) {
       line,
       variables: scope.variables,
       functions: scope.functions,
-      model: settings.value.llmModel,
+      provider: settings.value.llmProvider,
+      // The built-in AI has one model; the app picks it.
+      model:
+        settings.value.llmProvider === "server"
+          ? settings.value.llmServerModel
+          : settings.value.llmProvider === "anthropic"
+            ? settings.value.llmModel
+            : "",
+      endpoint: settings.value.llmProvider === "server" ? settings.value.llmServerUrl : undefined,
     })
     .catch(() => ({ ok: false as const, reason: "error" as const }));
 
@@ -209,6 +263,10 @@ async function ask(line: string, scope: Scope) {
       case "no_key":
         entries.delete(line);
         hasKey.value = false;
+        break;
+      case "no_local_ai":
+        entries.delete(line);
+        localReady.value = false;
         break;
       case "bad_key":
         entries.set(line, { state: "later", until: minutes(10), scope: scope.key });

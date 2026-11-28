@@ -4,6 +4,15 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-11-28
+
+- **AI that runs on your computer, free.** Settings → AI assist can download a built-in model
+  (Qwen3 1.7B, about 1.1 GB) and the llama.cpp engine to run it, both checked against
+  fingerprints built into the app. Lines never leave the computer, and the engine stops after 10
+  minutes without use. LM Studio and Ollama work too. Anthropic's API stays as an option.
+- The AI instructions say more about percentages, coins and unit questions, which helps small
+  models.
+
 ## [1.0.1] - 2026-11-27
 
 - **Names of several words.** `kitchen cabinets = $4,500` defines a name; later lines can use

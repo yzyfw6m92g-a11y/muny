@@ -1,0 +1,28 @@
+{
+  "steps": [
+    { "do": "settings", "patch": { "allowUnofficialStocks": true, "llmProvider": "builtin" } },
+    { "do": "localAi", "file": "local-ai.json" },
+    {
+      "do": "sheet",
+      "name": "Plain English",
+      "text": "rent = $1450\nkitchen cabinets = $4,500\nsplit $240 between 4 people\nwhat is the kitchen cabinets cost plus 8% tax\n20 percent off $149.99\nmonthly payment on a 25k car loan at 7% for 5 years\nremember to buy 2 cartons of milk\n"
+    },
+    { "do": "waitAssist", "ms": 120000 },
+    { "do": "waitPrices", "ms": 25000 },
+    { "do": "results", "file": "results.json" },
+    { "do": "snapshot", "file": "llm-builtin.png" },
+    {
+      "do": "latency",
+      "provider": "builtin",
+      "model": "",
+      "lines": [
+        "split $240 between 4 people",
+        "how many miles is 42 km",
+        "20 percent off $149.99",
+        "35 hours at $22 an hour"
+      ],
+      "file": "latency.json"
+    },
+    { "do": "exit" }
+  ]
+}
